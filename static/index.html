@@ -881,12 +881,22 @@
     });
     window.addEventListener("blur", () => { altInspectHeld = false; });
 
-    function showPoE2Tooltip(evt, title, tags, desc, gainText, imgUrl = "") {
+    function showPoE2Tooltip(evt, title, tags, desc, gainText, imgUrl = "", spriteInfo = null) {
       activeHoverSlot = null;
       const tt = document.getElementById("poe2Tooltip");
       const lowTags = String(tags || "").toLowerCase();
       const hdrKind = (lowTags.includes("notable") || lowTags.includes("keystone") || lowTags.includes("passiva")) ? "notable" : "gem";
       const sepKind = hdrKind === "gem" ? "gem" : "";
+      let previewHtml = "";
+      if (spriteInfo && spriteInfo.w) {
+        const shapeCls = spriteInfo.shape === "square" ? "is-square" : "is-round";
+        previewHtml = `<div class="tt-large-preview ${shapeCls}">${spriteHtml(spriteInfo, 1.85)}</div>`;
+      } else if (imgUrl) {
+        const isWeaponOrItem = String(imgUrl).includes("/api/item-art");
+        previewHtml = isWeaponOrItem
+          ? `<div style="text-align:center;margin:4px 0 8px;"><img src="${escapeHtml(imgUrl)}" style="max-height:94px;max-width:128px;object-fit:contain;filter:drop-shadow(0 4px 12px #000);" onerror="this.parentElement.style.display='none'" /></div>`
+          : `<div class="tt-large-preview is-square"><img src="${escapeHtml(imgUrl)}" onerror="this.parentElement.style.display='none'" /></div>`;
+      }
       tt.innerHTML = `
         <div class="tt-header-frame ${hdrKind}">
           <div class="tt-hd-l"></div>
@@ -896,7 +906,7 @@
           <div class="tt-hd-r"></div>
         </div>
         <div class="tt-body-pad">
-          ${imgUrl ? `<div style="text-align:center;margin-bottom:6px;"><img src="${escapeHtml(imgUrl)}" style="max-height:72px;max-width:104px;object-fit:contain;filter:drop-shadow(0 4px 10px #000);" onerror="this.parentElement.style.display='none'" /></div>` : ""}
+          ${previewHtml}
           ${tags ? `<div class="tt-tags">${escapeHtml(tags)}</div>` : ""}
           ${(tags && desc) ? `<div class="poe2-sep ${sepKind}"></div>` : ""}
           ${desc ? `<div class="tt-mod">${desc}</div>` : ""}
@@ -1272,9 +1282,64 @@
       renderGearTooltip(evt, activeHoverSlot.slotKey, activeHoverSlot.artUrl);
     }
 
-    function triggerSlotTooltip(evt, el) {
-      showPoE2Tooltip(evt, el.dataset.ttTitle, el.dataset.ttTags, el.dataset.ttDesc, el.dataset.ttGain, el.dataset.ttImg || "");
+    function extractVisualFromElement(el) {
+      if (!el) return { imgUrl: "", spriteInfo: null };
+      const img = el.tagName === "IMG" ? el : el.querySelector("img");
+      if (img && img.getAttribute("src")) {
+        return { imgUrl: img.getAttribute("src"), spriteInfo: null };
+      }
+      const sp = el.classList && el.classList.contains("passive-sprite") ? el : el.querySelector(".passive-sprite");
+      if (sp) {
+        const w = parseFloat(sp.style.width) || 49;
+        const h = parseFloat(sp.style.height) || 49;
+        const pos = String(sp.style.backgroundPosition || "0px 0px").match(/-?[\d.]+/g) || ["0", "0"];
+        const x = Math.abs(parseFloat(pos[0]) || 0);
+        const y = Math.abs(parseFloat(pos[1]) || 0);
+        const isSquare = Boolean(el.closest(".poe2-skill-icon, .poe2-rot-skill-icon, .poe2-inline-skill-icon"));
+        return { imgUrl: "", spriteInfo: { w, h, x, y, shape: isSquare ? "square" : "round" } };
+      }
+      return { imgUrl: "", spriteInfo: null };
     }
+
+    function triggerSlotTooltip(evt, el) {
+      const vis = extractVisualFromElement(el);
+      showPoE2Tooltip(
+        evt,
+        el.dataset.ttTitle,
+        el.dataset.ttTags,
+        el.dataset.ttDesc,
+        el.dataset.ttGain,
+        el.dataset.ttImg || vis.imgUrl || "",
+        vis.spriteInfo
+      );
+    }
+
+    // Preview ampliado automático ao passar o mouse sobre qualquer ícone no Simulador, Passivas ou Rotação
+    let autoIconHoverTarget = null;
+    document.addEventListener("mouseover", (evt) => {
+      const iconBox = evt.target.closest(".toggle-left .poe2-gem-orb, .toggle-left .poe2-skill-icon, .toggle-left .passive-icon-ring, .toggle-left > img, .step-row .passive-icon-ring, .poe2-rot-skill-icon, .poe2-inline-skill-icon");
+      if (!iconBox || iconBox.closest("[data-tt-title]")) return;
+      const tile = iconBox.closest(".toggle-tile, .step-row");
+      if (!tile) return;
+      const vis = extractVisualFromElement(iconBox);
+      if (!vis.imgUrl && !vis.spriteInfo) return;
+      autoIconHoverTarget = iconBox;
+      const titleEl = tile.querySelector("div[style*='font-weight:700'], .poe2-step-title");
+      const subEl = tile.querySelector(".muted");
+      const rawTitle = (iconBox.getAttribute("title") || (titleEl ? titleEl.textContent : "") || "").trim();
+      const rawDesc = (subEl ? subEl.textContent : "").trim();
+      const isPassive = rawTitle.includes("[Passiva]") || Boolean(iconBox.closest(".passive-icon-ring"));
+      showPoE2Tooltip(evt, rawTitle || "Visualização do Ícone", isPassive ? "Passiva" : "Habilidade / Gema", rawDesc, "", vis.imgUrl, vis.spriteInfo);
+    });
+    document.addEventListener("mousemove", (evt) => {
+      if (autoIconHoverTarget) movePoE2Tooltip(evt);
+    });
+    document.addEventListener("mouseout", (evt) => {
+      if (autoIconHoverTarget && (!evt.relatedTarget || !autoIconHoverTarget.contains(evt.relatedTarget))) {
+        autoIconHoverTarget = null;
+        hidePoE2Tooltip();
+      }
+    });
 
     function renderSimulatorAndToggles() {
       const { before, after, mult, gainPct } = computeLiveDpsProjection();

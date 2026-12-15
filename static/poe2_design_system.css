@@ -290,6 +290,50 @@ nav.hud-nav {
   padding: 2px 13px 0 13px;
 }
 
+.tt-large-preview {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  margin: 4px auto 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: radial-gradient(circle at 35% 30%, #2b2116, #090706);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.9), inset 0 0 14px rgba(0, 0, 0, 0.85);
+}
+.tt-large-preview.is-round {
+  border-radius: 50%;
+  border: 2px solid #c79c4c;
+}
+.tt-large-preview.is-round::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  background: url('/pob-assets/ui/small_ring.png') center / 100% 100% no-repeat;
+  pointer-events: none;
+  z-index: 3;
+}
+.tt-large-preview.is-square {
+  border-radius: 6px;
+  border: 1px solid #9e7b40;
+}
+.tt-large-preview.is-square::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  background: url('/pob-assets/ui/skillpanelskilliconframe.png') center / 100% 100% no-repeat;
+  pointer-events: none;
+  z-index: 3;
+}
+.tt-large-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 4px 10px #000);
+}
+
 #poe2Tooltip .tt-affix-row {
   padding: 4px 6px !important;
   background: linear-gradient(90deg, transparent, rgba(34, 28, 22, 0.55), transparent);
