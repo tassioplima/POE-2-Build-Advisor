@@ -36,6 +36,7 @@
         #050506;
       color: var(--text);
       min-height: 100vh;
+      overflow-x: hidden;
     }
     h1, h2, h3, .poe2-serif {
       font-family: 'Cinzel', Georgia, 'Times New Roman', serif;
@@ -156,14 +157,16 @@
     }
 
     main { max-width: 1400px; margin: 0 auto; padding: 16px 20px 48px; }
+    @media (max-width: 640px) { main { padding: 12px 10px 40px; } }
     .screen { display: none; }
     .screen.active { display: block; }
 
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .grid-personagem { display: grid; grid-template-columns: 440px 1fr; gap: 16px; align-items: start; }
-    .grid-tree { display: grid; grid-template-columns: 1fr 410px; gap: 16px; align-items: start; }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+    .grid-personagem { display: grid; grid-template-columns: minmax(0, 450px) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .grid-tree { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 410px); gap: 16px; align-items: start; }
+    .grid-2 > *, .grid-personagem > *, .grid-tree > * { min-width: 0; }
     @media (max-width: 1120px) {
-      .grid-personagem, .grid-tree, .grid-2 { grid-template-columns: 1fr; }
+      .grid-personagem, .grid-tree, .grid-2 { grid-template-columns: minmax(0, 1fr); }
     }
 
     .card {
@@ -173,11 +176,13 @@
       border-radius: 6px;
       padding: 15px;
       margin-bottom: 16px;
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
     .card h2 {
       margin: 0 0 10px; font-size: 15px; color: var(--gold); text-transform: uppercase;
       border-bottom: 1px solid #35291a; padding-bottom: 8px;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
     }
     .card h3 { margin: 0 0 8px; font-size: 13px; color: var(--gold-bright); text-transform: uppercase; }
     .muted { color: var(--muted); font-size: 12.5px; }
@@ -202,20 +207,21 @@
     /* ===== INVENTÁRIO / PAPERDOLL ESTILO POE 2 ===== */
     .paperdoll {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      grid-template-rows: 92px 62px 92px 72px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: minmax(104px, auto) minmax(84px, auto) minmax(104px, auto) minmax(82px, auto);
       gap: 8px;
       background: radial-gradient(circle at center, #1a140f 0%, #090807 80%);
       border: 1px solid #3f311f;
       border-radius: 6px;
-      padding: 12px;
+      padding: 10px;
     }
     .slot-box {
       background: linear-gradient(180deg, #15120f 0%, #0b0908 100%);
       border: 1px solid #3d3020;
       border-radius: 5px;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 6px; text-align: center; cursor: pointer; position: relative;
+      padding: 6px 5px; text-align: center; cursor: pointer; position: relative;
+      min-width: 0; overflow: hidden;
       transition: all .15s ease;
     }
     .slot-box:hover { border-color: #d4a657; background: #1d1711; }
@@ -224,17 +230,28 @@
     .slot-box.magic { border-color: #4f59b8; box-shadow: inset 0 0 12px rgba(136,136,255,0.14); }
     .slot-box.unique { border-color: #af6025; box-shadow: inset 0 0 12px rgba(175,96,37,0.22); }
     .slot-box img.slot-icon {
-      max-height: 52px; max-width: 64px; object-fit: contain; opacity: 0.96;
+      max-height: 48px; max-width: 60px; object-fit: contain; opacity: 0.96; flex-shrink: 0;
       filter: drop-shadow(0 3px 6px #000);
     }
     .slot-box.pos-w1 img.slot-icon, .slot-box.pos-w2 img.slot-icon {
-      max-height: 92px; max-width: 80px;
+      max-height: 92px; max-width: 78px;
+    }
+    .slot-box.pos-amulet img.slot-icon,
+    .slot-box.pos-ring1 img.slot-icon,
+    .slot-box.pos-ring2 img.slot-icon,
+    .slot-box.pos-belt img.slot-icon {
+      max-height: 36px; max-width: 44px;
     }
     .slot-box.empty img.slot-icon { opacity: 0.25; }
-    .slot-label { font-size: 9.5px; color: #9d8f7a; text-transform: uppercase; letter-spacing: .4px; margin-top: 3px; }
+    .slot-label {
+      font-size: 9px; color: #9d8f7a; text-transform: uppercase; letter-spacing: .4px;
+      margin-top: 3px; line-height: 1.1; max-width: 100%;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
     .slot-item-name {
-      font-size: 10.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      max-width: 100%;
+      font-size: 10.5px; font-weight: 700; max-width: 100%; margin-top: 3px;
+      line-height: 1.18; overflow-wrap: anywhere;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
     .slot-item-name.rare { color: var(--rare); }
     .slot-item-name.magic { color: var(--magic); }
@@ -285,10 +302,10 @@
     .sim-bar-before { height: 100%; background: linear-gradient(90deg, #9c7228, #e4be73); position: absolute; left: 0; top: 0; transition: width .2s; }
     .sim-bar-after { height: 100%; background: linear-gradient(90deg, #1f8f5f, #4de39c); position: absolute; left: 0; top: 0; opacity: 0.45; }
 
-    .toggle-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; }
+    .toggle-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; }
     .toggle-tile {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 8px 10px; border-radius: 5px; cursor: pointer;
+      padding: 8px 10px; border-radius: 5px; cursor: pointer; min-width: 0;
       background: #100d0b; border: 1px solid #3b2e1e; transition: all .15s ease;
     }
     .toggle-tile:hover { border-color: #d4a657; }
@@ -498,6 +515,7 @@
     .alert {
       padding: 9px 13px; border-radius: 5px; font-size: 12.5px; margin-bottom: 12px;
       background: rgba(90,169,255,0.12); border: 1px solid rgba(90,169,255,0.35); color: #cde5ff;
+      max-width: 100%; overflow-wrap: anywhere; word-break: break-word; line-height: 1.45;
     }
     .alert.error {
       background: rgba(232,93,86,0.14); border-color: rgba(232,93,86,0.45); color: #ffc7c7;
@@ -548,9 +566,9 @@
           <div class="card">
             <h2>
               <span>Equipamento Atual</span>
-              <span style="display:flex;align-items:center;gap:8px;">
-                <button type="button" id="altInspectBtn" onclick="toggleAltInspectMode()" style="padding:3px 8px;font-size:10.5px;" title="Ou segure a tecla ALT enquanto passa o mouse nos itens">[ALT] Inspecionar: OFF</button>
-                <span class="muted" id="gearCountBadge" style="font-size:11.5px;"></span>
+              <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <button type="button" id="altInspectBtn" onclick="toggleAltInspectMode()" style="padding:3px 9px;font-size:10.5px;white-space:nowrap;" title="Ou segure a tecla ALT enquanto passa o mouse nos itens">[ALT] Inspecionar: OFF</button>
+                <span class="muted" id="gearCountBadge" style="font-size:11.5px;white-space:nowrap;"></span>
               </span>
             </h2>
             <div class="paperdoll" id="paperdollGrid"></div>

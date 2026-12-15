@@ -307,10 +307,12 @@
 
 .poe2-rotation-step {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
-  padding: 8px 10px;
+  padding: 9px 11px;
   border-radius: 5px;
+  min-width: 0;
   background: linear-gradient(180deg, #17130f 0%, #0e0b09 100%);
   border: 1px solid #3c2e1c;
 }
@@ -333,8 +335,11 @@
 
 .poe2-step-body {
   font-size: 12.5px;
-  line-height: 1.4;
+  line-height: 1.52;
   color: #e8dfd0;
+  flex: 1 1 230px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .poe2-step-title {
@@ -440,7 +445,7 @@
 
 .poe2-bind-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr));
   gap: 6px;
   margin-top: 8px;
 }
@@ -449,9 +454,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 6px;
   padding: 6px 8px;
   border-radius: 5px;
+  min-width: 0;
   background: #0d0b09;
   border: 1px solid #3c2f1f;
   font-size: 11.5px;
@@ -460,9 +467,10 @@
 .poe2-bind-action {
   color: #dfd3bf;
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 1 1 95px;
+  min-width: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .poe2-bind-key {
