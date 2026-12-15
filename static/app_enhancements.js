@@ -525,11 +525,16 @@
     "puncture": { role: "Boss • Bleed Pesado", desc: "Estocada única de altíssimo Bleeding para derreter chefes." },
   };
 
-  function findSkillInfoForText(state, meta, text) {
-    const low = String(text || "").toLowerCase();
+  function collectKnownSkills(state) {
     const candidates = [];
+    const pushCand = (item) => {
+      if (!item || !item.name) return;
+      if (!candidates.some((x) => x.name.toLowerCase() === item.name.toLowerCase())) {
+        candidates.push(item);
+      }
+    };
     const rows = (state && state.skillsPanel && state.skillsPanel.rows) || [];
-    rows.forEach((r) => candidates.push({
+    rows.forEach((r) => pushCand({
       name: r.activeSkill,
       color: r.color || "dex",
       sprite: r.sprite || null,
@@ -538,18 +543,29 @@
       level: r.level || null,
     }));
     const core = (state && state.skillsPanel && state.skillsPanel.coreSkillsEnriched) || [];
-    core.forEach((c) => {
-      if (!candidates.some((x) => x.name.toLowerCase() === c.name.toLowerCase())) {
-        candidates.push({
-          name: c.name,
-          color: c.color || "dex",
-          sprite: c.sprite || null,
-          iconUrl: c.iconUrl || null,
-          tags: c.tagString || c.gemType || "",
-          level: null,
-        });
-      }
-    });
+    core.forEach((c) => pushCand({
+      name: c.name,
+      color: c.color || "dex",
+      sprite: c.sprite || null,
+      iconUrl: c.iconUrl || null,
+      tags: c.tagString || c.gemType || "",
+      level: null,
+    }));
+    const missing = (state && state.skillsPanel && state.skillsPanel.missingCoreSkillsEnriched) || [];
+    missing.forEach((c) => pushCand({
+      name: c.name,
+      color: c.color || "dex",
+      sprite: c.sprite || null,
+      iconUrl: c.iconUrl || null,
+      tags: c.tagString || c.gemType || "",
+      level: null,
+    }));
+    return candidates;
+  }
+
+  function findSkillInfoForText(state, meta, text) {
+    const low = String(text || "").toLowerCase();
+    const candidates = collectKnownSkills(state);
     // Match pelo skill que aparece primeiro no texto (ou nome mais longo)
     candidates.sort((a, b) => {
       const ia = low.indexOf((a.name || "").toLowerCase());
@@ -568,6 +584,61 @@
       matched = { name: tipKey, color: "str", sprite: null, iconUrl: null, tags: tip.role, level: null };
     }
     return { matched, tip };
+  }
+
+  function renderInlineSkillChip(info, displayText, bind) {
+    const tip = SKILL_TOOLTIPS_PT[(info.name || "").toLowerCase()] || null;
+    const ttTags = [info.level ? `Nv. ${info.level}` : "", info.tags || "", tip ? tip.role : ""].filter(Boolean).join(" • ");
+    const ttDesc = (tip && tip.desc) || "";
+    let iconInner;
+    if (info.iconUrl) {
+      iconInner = `<img src="${esc(info.iconUrl)}" alt="${esc(info.name || "")}">`;
+    } else if (info.sprite) {
+      const scale = 22 / Math.max(info.sprite.w || 49, 1);
+      const dw = Math.round((info.sprite.w || 49) * scale);
+      const dh = Math.round((info.sprite.h || 49) * scale);
+      iconInner = `<span style="width:${dw}px;height:${dh}px;display:inline-block;overflow:hidden;flex-shrink:0;"><span class="passive-sprite" style="width:${info.sprite.w}px;height:${info.sprite.h}px;background-position:-${info.sprite.x}px -${info.sprite.y}px;transform-origin:0 0;transform:scale(${scale.toFixed(3)});display:block;"></span></span>`;
+    } else {
+      iconInner = esc((info.name || "?").slice(0, 2).toUpperCase());
+    }
+    return `<span class="poe2-inline-skill"
+                  data-tt-title="${esc(info.name || displayText)}"
+                  data-tt-tags="${esc(ttTags)}"
+                  data-tt-desc="${esc(ttDesc)}"
+                  data-tt-gain="${esc(bind ? "Botão sugerido: " + bind : "")}"
+                  onmouseenter="event.stopPropagation();if(typeof triggerSlotTooltip==='function')triggerSlotTooltip(event,this)"
+                  onmousemove="if(typeof movePoE2Tooltip==='function')movePoE2Tooltip(event)"
+                  onmouseleave="if(typeof hidePoE2Tooltip==='function')hidePoE2Tooltip()"><strong class="poe2-inline-skill-name">${esc(displayText)}</strong><span class="poe2-inline-skill-icon ${esc(info.color || "dex")}">${iconInner}</span></span>`;
+  }
+
+  function renderRotationTextWithInlineIcons(text, state, bind) {
+    const raw = String(text || "");
+    if (!raw) return "";
+    const candidates = collectKnownSkills(state);
+    if (!candidates.length) return esc(raw);
+
+    const byLow = new Map();
+    candidates.forEach((c) => byLow.set(c.name.toLowerCase(), c));
+    const namesSorted = Array.from(byLow.values())
+      .map((c) => c.name)
+      .filter((n) => n.length >= 3)
+      .sort((a, b) => b.length - a.length);
+    if (!namesSorted.length) return esc(raw);
+
+    const escapedPat = namesSorted.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+    const rx = new RegExp(`\\b(${escapedPat})\\b`, "gi");
+    let out = "";
+    let lastIdx = 0;
+    let m;
+    while ((m = rx.exec(raw)) !== null) {
+      if (m.index > lastIdx) out += esc(raw.slice(lastIdx, m.index));
+      const matchedName = m[0];
+      const info = byLow.get(matchedName.toLowerCase());
+      out += info ? renderInlineSkillChip(info, matchedName, bind) : esc(matchedName);
+      lastIdx = m.index + matchedName.length;
+    }
+    if (lastIdx < raw.length) out += esc(raw.slice(lastIdx));
+    return out;
   }
 
   function renderSkillMiniBadge(info, fallbackLabel) {
@@ -739,7 +810,7 @@
               ${matched ? renderSkillMiniBadge(matched, matched.name) : ""}
             <div class="poe2-step-body">
               ${st.title ? `<span class="poe2-step-title">${esc(st.title)}:</span>` : ""}
-              <span>${esc(st.detail || st.title)}</span>
+              <span>${renderRotationTextWithInlineIcons(st.detail || st.title, state, bind)}</span>
               ${tip ? `<div><span class="poe2-rot-skill-tag">${esc(matched ? matched.name : "")} • ${esc(tip.role)} — ${esc(tip.desc)}</span></div>` : ""}
             </div>
             <span style="margin-left:auto;flex-shrink:0;" title="${esc(bind)}">${renderInputGlyphHtml(bind, activeInputMode)}</span>
