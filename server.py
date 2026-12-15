@@ -67,7 +67,11 @@ def build_full_analysis_payload(build: dict[str, Any]) -> dict[str, Any]:
         build.get("mainSkill") or "",
         top_meta=top_meta,
     )
-    skills_panel = ASSET_STORE.enrich_skills_panel(build.get("skillGroups") or [], top_meta)
+    skills_panel = ASSET_STORE.enrich_skills_panel(
+        build.get("skillGroups") or [],
+        top_meta,
+        char_level=int(build.get("level") or 1),
+    )
     diagnostics = ASSET_STORE.analyze_diagnostics(build, top_meta)
     daily_meta = match_daily_guides_for_build(get_daily_meta(force_refresh=False), build)
     return {

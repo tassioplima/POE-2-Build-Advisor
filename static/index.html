@@ -1281,22 +1281,32 @@
 
       const tiles = [];
 
-      // 1. Gemas de suporte recomendadas
+      // 1. Gemas de suporte recomendadas (respeitando 1 gema única por personagem e encaixes liberados)
       (appState.skillsPanel.rows || []).forEach(row => {
         if (!row.isMain && !(row.recommendedSupports || []).length) return;
-        (row.recommendedSupports || []).forEach(sup => {
+        const unlocked = row.unlockedSockets || 2;
+        const nextSlotNum = Math.min(unlocked, (row.equippedSupports || []).length + 1);
+        (row.recommendedSupports || []).forEach((sup, supIdx) => {
           const key = `${row.activeSkill}::${sup.name}`;
           const isOn = appState.activeSupportKeys.has(key);
+          const slotIndexLabel = `${Math.min(unlocked, (row.equippedSupports || []).length + supIdx + 1)}/${unlocked}`;
           tiles.push(`
             <div class="toggle-tile ${isOn ? "on" : ""}" onclick="toggleSupportRec(${JSON.stringify(row.activeSkill)}, ${JSON.stringify(sup.name)})">
               <div class="toggle-left">
-                <div class="poe2-gem-orb ${sup.color}" style="width:30px;height:30px;flex-shrink:0;">${sup.sprite ? spriteHtml(sup.sprite, 0.62) : escapeHtml(sup.name.slice(0,2))}</div>
+                <div class="sim-gem-target-pair" title="${escapeHtml(sup.name)} vai em ${escapeHtml(row.activeSkill)}">
+                  <div class="poe2-gem-orb ${sup.color}" style="width:28px;height:28px;flex-shrink:0;">${sup.sprite ? spriteHtml(sup.sprite, 0.58) : escapeHtml(sup.name.slice(0,2))}</div>
+                  <span class="sim-gem-arrow">➜</span>
+                  <div class="poe2-skill-icon ${row.color}" style="width:28px;height:28px;overflow:hidden;">${skillVisualHtml(row, row.activeSkill.slice(0,2), 0.58)}</div>
+                </div>
                 <div style="min-width:0;">
                   <div style="font-size:12px;font-weight:700;color:var(--gold-bright);">[Gema] ${escapeHtml(sup.name)}</div>
-                  <div class="muted" style="font-size:11px;">em ${escapeHtml(row.activeSkill)} • +${sup.gainPct}% DPS</div>
+                  <div class="muted" style="font-size:11px;">em <strong>${escapeHtml(row.activeSkill)}</strong> (${slotIndexLabel}) • +${sup.gainPct}% DPS</div>
                 </div>
               </div>
-              <span class="toggle-status">${isOn ? "ATIVA ✓" : "ATIVAR"}</span>
+              <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+                <button type="button" class="sim-jump-btn" onclick="event.stopPropagation(); goToSkillInPanel(${JSON.stringify(row.activeSkill)}, ${JSON.stringify(sup.name)})" title="Ir direto para ${escapeHtml(row.activeSkill)} na aba Habilidades">Ir p/ Skill ↗</button>
+                <span class="toggle-status">${isOn ? "ATIVA ✓" : "ATIVAR"}</span>
+              </div>
             </div>`);
         });
       });
@@ -1313,7 +1323,10 @@
                 <div class="muted" style="font-size:11px;">Sinergia da build • +${sk.gainPct}% DPS</div>
               </div>
             </div>
-            <span class="toggle-status">${isOn ? "ATIVA ✓" : "ATIVAR"}</span>
+            <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+              <button type="button" class="sim-jump-btn" onclick="event.stopPropagation(); goToSkillInPanel('', '', true)" title="Ver nas Skills Recomendadas">Painel ↗</button>
+              <span class="toggle-status">${isOn ? "ATIVA ✓" : "ATIVAR"}</span>
+            </div>
           </div>`);
       });
 
@@ -1330,7 +1343,10 @@
                 <div class="muted" style="font-size:11px;">${nd.distance ?? "?"} pts • +${nd.estDpsPct || 6}% DPS</div>
               </div>
             </div>
-            <span class="toggle-status">${isOn ? "NA ROTA ✓" : "INCLUIR"}</span>
+            <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+              <button type="button" class="sim-jump-btn" onclick="event.stopPropagation(); goToPassiveFromSim(${nid})" title="Ver caminho na Árvore de Passivas">Árvore ↗</button>
+              <span class="toggle-status">${isOn ? "NA ROTA ✓" : "INCLUIR"}</span>
+            </div>
           </div>`);
       });
 
@@ -1371,6 +1387,50 @@
     function toggleWeaponUpgrade() {
       appState.weaponUpgradeOn = !appState.weaponUpgradeOn;
       renderSimulatorAndToggles();
+    }
+
+    function goToSkillInPanel(skillName, supName = "", jumpToMissing = false) {
+      switchScreen("scr-skills");
+      requestAnimationFrame(() => {
+        document.querySelectorAll(".skill-focus-pulse, .socket-focus-pulse").forEach(el => {
+          el.classList.remove("skill-focus-pulse", "socket-focus-pulse");
+        });
+        let targetEl = null;
+        if (jumpToMissing) {
+          targetEl = document.getElementById("missingCoreSkillsCard");
+        } else if (skillName) {
+          targetEl = Array.from(document.querySelectorAll(".poe2-skill-row")).find(
+            el => (el.dataset.skillName || "").toLowerCase() === skillName.toLowerCase()
+          );
+        }
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+          targetEl.classList.add("skill-focus-pulse");
+          setTimeout(() => targetEl.classList.remove("skill-focus-pulse"), 3200);
+          if (supName) {
+            const sockEl = Array.from(targetEl.querySelectorAll(".poe2-socket-wrap")).find(
+              el => (el.dataset.socketSup || "").toLowerCase() === supName.toLowerCase()
+            );
+            if (sockEl) {
+              sockEl.classList.add("socket-focus-pulse");
+              setTimeout(() => sockEl.classList.remove("socket-focus-pulse"), 3200);
+            }
+          }
+        }
+      });
+    }
+
+    function goToPassiveFromSim(nid) {
+      if (!appState.selectedPassiveIds.has(Number(nid))) {
+        appState.selectedPassiveIds.add(Number(nid));
+        recomputePassiveRoute().then(() => {
+          switchScreen("scr-tree");
+          setTimeout(() => focusPassiveNode(nid), 120);
+        });
+      } else {
+        switchScreen("scr-tree");
+        setTimeout(() => focusPassiveNode(nid), 120);
+      }
     }
 
     function setAllRecommendations(turnOn) {
@@ -1444,15 +1504,18 @@
       let capInt = panel.capacity.int || 0;
       const { after } = computeLiveDpsProjection();
 
+      const baseSocketCap = panel.baseSocketCap || 2;
       const rowsHtml = panel.rows.map(row => {
         const initials = (row.activeSkill || "?").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
         const equipped = row.equippedSupports || [];
         const recommended = row.recommendedSupports || [];
+        const future = row.futureSupports || [];
+        const unlocked = row.unlockedSockets || Math.max(baseSocketCap, equipped.length);
         let socketsHtml = "";
 
         equipped.forEach(sup => {
           socketsHtml += `
-            <div class="poe2-socket-wrap">
+            <div class="poe2-socket-wrap" data-socket-sup="${escapeHtml(sup.name)}">
               <div class="poe2-socket"
                    data-tt-title="${escapeHtml(sup.name + ' (Equipada)')}"
                    data-tt-tags="${escapeHtml((attrLabel[sup.color] || 'DES') + ' • ' + (sup.tagString || 'Suporte'))}"
@@ -1475,13 +1538,13 @@
             else if (sup.color === "int") capInt++;
           }
           socketsHtml += `
-            <div class="poe2-socket-wrap">
+            <div class="poe2-socket-wrap" data-socket-sup="${escapeHtml(sup.name)}">
               <div class="poe2-socket recommended ${isOn ? "on" : ""}"
                    onclick="toggleSupportRec(${JSON.stringify(row.activeSkill)}, ${JSON.stringify(sup.name)})"
                    data-tt-title="${escapeHtml((isOn ? '✓ ATIVA: ' : 'CLIQUE PARA ATIVAR: ') + sup.name)}"
                    data-tt-tags="${escapeHtml((attrLabel[sup.color] || 'DES') + ' • Gema de Reforço Recomendada')}"
                    data-tt-desc="${escapeHtml(sup.reason || '')}"
-                   data-tt-gain="${escapeHtml('+' + sup.gainPct + '% DPS • Clique no encaixe para ativar/desativar')}"
+                   data-tt-gain="${escapeHtml('+' + sup.gainPct + '% DPS • Encaixe liberado agora! Clique para simular')}"
                    onmouseenter="triggerSlotTooltip(event, this)"
                    onmousemove="movePoE2Tooltip(event)"
                    onmouseleave="hidePoE2Tooltip()">
@@ -1492,13 +1555,45 @@
             </div>`;
         });
 
-        const used = equipped.length + recommended.length;
-        for (let i = used; i < 5; i++) {
-          socketsHtml += `<div class="poe2-socket-wrap"><div class="poe2-socket empty"></div><div class="poe2-socket-name">&nbsp;</div></div>`;
+        // Slots livres dentro do limite desbloqueado atualmente
+        const openUsed = equipped.length + recommended.length;
+        for (let i = openUsed; i < unlocked; i++) {
+          socketsHtml += `<div class="poe2-socket-wrap"><div class="poe2-socket empty" title="Encaixe livre agora"></div><div class="poe2-socket-name">&nbsp;</div></div>`;
+        }
+
+        // Slots futuros (3..5) que exigem Lesser / Greater / Perfect Jeweller's Orb no PoE 2
+        for (let i = unlocked; i < 5; i++) {
+          const fut = future[i - unlocked];
+          const orbReq = i === 2 ? "Lesser Jeweller's Orb" : (i === 3 ? "Greater Jeweller's Orb" : "Perfect Jeweller's Orb");
+          if (fut) {
+            socketsHtml += `
+              <div class="poe2-socket-wrap" data-socket-sup="${escapeHtml(fut.name)}">
+                <div class="poe2-socket locked"
+                     data-tt-title="${escapeHtml('🔒 Slot ' + (i + 1) + ' (Futuro): ' + fut.name)}"
+                     data-tt-tags="${escapeHtml('Bloqueado • Requer ' + orbReq)}"
+                     data-tt-desc="${escapeHtml('No começo só cabem ' + unlocked + ' gemas passivas. Quando dropar ' + orbReq + ', encaixe ' + fut.name + ': ' + (fut.reason || ''))}"
+                     data-tt-gain="${escapeHtml('Futuro +' + fut.gainPct + '% DPS')}"
+                     onmouseenter="triggerSlotTooltip(event, this)"
+                     onmousemove="movePoE2Tooltip(event)"
+                     onmouseleave="hidePoE2Tooltip()">
+                  <div class="poe2-gem-orb ${fut.color}" style="opacity:.45;">${fut.sprite ? spriteHtml(fut.sprite, 0.65) : escapeHtml(fut.name.slice(0,2))}</div>
+                  <span class="poe2-socket-lock">🔒</span>
+                </div>
+                <div class="poe2-socket-name" style="color:#8d7f6b;" title="Requer ${escapeHtml(orbReq)}">🔒 ${escapeHtml(fut.name)}</div>
+              </div>`;
+          } else {
+            socketsHtml += `
+              <div class="poe2-socket-wrap">
+                <div class="poe2-socket locked" title="Bloqueado — requer ${escapeHtml(orbReq)}">
+                  <span class="poe2-socket-lock">🔒</span>
+                </div>
+                <div class="poe2-socket-name" style="color:#6d6152;">🔒 Orb</div>
+              </div>`;
+          }
         }
 
         return `
-          <div class="poe2-skill-row ${row.isMain ? "main-skill" : ""}">
+          <div class="poe2-skill-row ${row.isMain ? "main-skill" : ""}" data-skill-name="${escapeHtml(row.activeSkill)}">
             <div class="poe2-skill-icon ${row.color}"
                  data-tt-title="${escapeHtml(row.activeSkill)}"
                  data-tt-tags="${escapeHtml('Nível ' + row.level + ' • ' + (row.gemType || 'Skill') + ' • ' + (row.tagString || ''))}"
@@ -1514,6 +1609,7 @@
                 <div class="poe2-skill-title">
                   <span class="lvl">NV.: ${row.level}</span>${escapeHtml(row.activeSkill)}
                   ${row.isMain ? '<span class="pill" style="margin-left:6px;">PRINCIPAL</span>' : ""}
+                  <span class="pill" style="margin-left:6px; font-size:10px;" title="No início cabem 2 gemas passivas por habilidade; 3–5 exigem Jeweller's Orb">${equipped.length}/${unlocked} encaixes liberados</span>
                 </div>
                 <div class="poe2-skill-meta">
                   ${row.isMain ? `DPS: ${fmtNum(b.stats ? b.stats.dps : 0)} ➜ ${fmtNum(after)}` : escapeHtml(row.gemType || "Skill")}
@@ -1557,7 +1653,7 @@
             <span class="c-int">INT (${capInt})</span>
           </div>
         </div>
-        ${missingCore ? `<div class="card" style="margin-top:16px;"><h2>Skills de Sinergia Recomendadas (Clique para Ativar)</h2><div class="toggle-list">${missingCore}</div></div>` : ""}
+        ${missingCore ? `<div class="card" id="missingCoreSkillsCard" style="margin-top:16px;"><h2>Skills de Sinergia Recomendadas (Clique para Ativar)</h2><div class="toggle-list">${missingCore}</div></div>` : ""}
       `;
     }
 

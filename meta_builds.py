@@ -912,9 +912,10 @@ META_BUILDS: list[dict[str, Any]] = [
                 {"name": "Innervate", "mult": 1.20, "reason": "Bônus de dano elétrico contínuo após eletrificar os inimigos"},
             ],
             "Sword Slash": [
-                {"name": "Martial Tempo", "mult": 1.25, "reason": "+25% More Attack Speed para spam rápido de DPS"},
                 {"name": "Heft", "mult": 1.22, "reason": "Eleva o dano físico máximo da espada"},
-                {"name": "Close Combat", "mult": 1.25, "reason": "+25% More Melee Damage"},
+                {"name": "Ruthless", "mult": 1.23, "reason": "Cada 3º golpe causa dano e atordoamento massivos"},
+                {"name": "Rage", "mult": 1.20, "reason": "Gera Fúria a cada golpe aumentando dano físico e velocidade"},
+                {"name": "Momentum", "mult": 1.18, "reason": "Bônus de Attack Speed ao atacar sem mover ou após dash"},
             ],
         },
         "weaponPriorities": [

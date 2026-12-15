@@ -1342,22 +1342,51 @@ class PoB2AssetStore:
         self,
         skill_groups: list[dict[str, Any]],
         top_meta: dict[str, Any] | None = None,
+        char_level: int = 1,
     ) -> dict[str, Any]:
         """
         Monta os dados do Painel de Habilidades no formato exato do Path of Exile 2:
-        cada skill com seus encaixes equipados (cor FOR/DES/INT) + encaixes sugeridos
-        de suporte para maior DPS + contagem de capacidade FOR / DES / INT.
+        - Respeita o limite real de encaixes liberados no estágio atual (2 no começo; 3+ só com Jeweller's Orb)
+        - Respeita a regra do PoE 2 de 1 gema de suporte única por personagem (sem duplicar entre skills)
+        - Envia também futureSupports (slots 3-5 bloqueados até conseguir Jeweller's Orb)
         """
         self.load()
         ideal_map = (top_meta or {}).get("idealSupports", {}) if top_meta else {}
         ideal_lower_map = {k.lower(): v for k, v in ideal_map.items()}
+        main_meta_skill = ((top_meta or {}).get("mainSkill") or "").lower()
+
+        if char_level < 25:
+            base_socket_cap = 2
+        elif char_level < 45:
+            base_socket_cap = 3
+        elif char_level < 65:
+            base_socket_cap = 4
+        else:
+            base_socket_cap = 5
+
+        # Coletar todas as gemas de suporte já equipadas no personagem para não duplicar recomendações
+        used_supports_global: set[str] = set()
+        for sg in skill_groups:
+            for g in sg.get("gems", []):
+                if g.get("isSupport"):
+                    used_supports_global.add(re.sub(r"\s+(i|ii|iii)$", "", g["name"].lower()).strip())
+
+        # Ordenar skills para priorizar Principal / Main do Meta primeiro na escolha das gemas únicas
+        ordered_groups = sorted(
+            skill_groups,
+            key=lambda sg: (
+                not sg.get("isMain", False),
+                (sg.get("activeSkill") or "").lower() != main_meta_skill,
+                len([g for g in sg.get("gems", []) if g.get("isSupport")]),
+            ),
+        )
 
         str_count = 0
         dex_count = 0
         int_count = 0
         rows: list[dict[str, Any]] = []
 
-        for sg in skill_groups:
+        for sg in ordered_groups:
             active_name = sg.get("activeSkill", "")
             active_gem_raw = next((g for g in sg.get("gems", []) if not g.get("isSupport")), None)
             active_level = active_gem_raw.get("level", 1) if active_gem_raw else 1
@@ -1389,14 +1418,19 @@ class PoB2AssetStore:
                     }
                 )
 
-            # Sugerir suportes faltantes do melhor match meta para preencher os encaixes livres
-            recommended_supports: list[dict[str, Any]] = []
+            unlocked_sockets = max(base_socket_cap, len(equipped_supports))
+            free_now = max(0, unlocked_sockets - len(equipped_supports))
+            free_future = max(0, 5 - unlocked_sockets)
+
+            # Sugerir suportes únicos (não usados em outra skill!) respeitando os encaixes livres agora vs futuros
+            all_unique_recs: list[dict[str, Any]] = []
             for sup in ideal_lower_map.get(active_name.lower(), []):
-                norm_sup = re.sub(r"\s+(i|ii|iii)$", "", sup["name"].lower())
-                if norm_sup in equipped_names_lower:
+                norm_sup = re.sub(r"\s+(i|ii|iii)$", "", sup["name"].lower()).strip()
+                if norm_sup in equipped_names_lower or norm_sup in used_supports_global:
                     continue
+                used_supports_global.add(norm_sup)
                 sinfo = self.get_gem_info(sup["name"], is_support=True)
-                recommended_supports.append(
+                all_unique_recs.append(
                     {
                         "name": sup["name"],
                         "level": 1,
@@ -1409,6 +1443,9 @@ class PoB2AssetStore:
                     }
                 )
 
+            recommended_now = all_unique_recs[:free_now]
+            future_supports = all_unique_recs[free_now : free_now + free_future]
+
             rows.append(
                 {
                     "activeSkill": active_name,
@@ -1419,8 +1456,10 @@ class PoB2AssetStore:
                     "tagString": active_info["tagString"],
                     "sprite": active_info["sprite"],
                     "iconUrl": active_info.get("iconUrl"),
+                    "unlockedSockets": unlocked_sockets,
                     "equippedSupports": equipped_supports,
-                    "recommendedSupports": recommended_supports[: max(0, 5 - len(equipped_supports))],
+                    "recommendedSupports": recommended_now,
+                    "futureSupports": future_supports,
                 }
             )
 
@@ -1463,10 +1502,11 @@ class PoB2AssetStore:
                 }
             )
 
-        # Skill principal primeiro
-        rows.sort(key=lambda r: (not r["isMain"], -len(r["equippedSupports"]), r["activeSkill"]))
+        # Skill principal primeiro (ou skill principal do meta se tiver recomendações)
+        rows.sort(key=lambda r: (not r["isMain"], -(len(r["equippedSupports"]) + len(r["recommendedSupports"])), r["activeSkill"]))
         return {
             "rows": rows,
+            "baseSocketCap": base_socket_cap,
             "capacity": {"str": str_count, "dex": dex_count, "int": int_count},
             "missingCoreSkillsEnriched": missing_core_enriched,
             "coreSkillsEnriched": core_skills_enriched,

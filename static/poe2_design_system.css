@@ -313,3 +313,67 @@ nav.hud-nav {
   position: relative;
   border-color: #a88240 !important;
 }
+
+/* ===== 7. NAVEGAÇÃO DIRETA SIMULADOR -> SKILL / SOCKET & LOCKED SOCKETS ===== */
+.sim-gem-target-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.sim-gem-arrow {
+  font-size: 11px;
+  font-weight: 900;
+  color: #d4a657;
+}
+.sim-jump-btn {
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 999px;
+  background: rgba(212, 166, 87, 0.14);
+  border: 1px solid rgba(212, 166, 87, 0.45);
+  color: #f7dfb0;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sim-jump-btn:hover {
+  background: rgba(212, 166, 87, 0.28);
+  border-color: #ffe2a8;
+}
+
+.poe2-socket.locked {
+  border: 1px dashed #3d3122 !important;
+  background: radial-gradient(circle at center, #080706 60%, #17120d 100%) !important;
+  opacity: 0.48 !important;
+  cursor: help !important;
+}
+.poe2-socket-lock {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  font-size: 9px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: #14100c;
+  border: 1px solid #594429;
+  color: #a8997e;
+}
+
+@keyframes poe2TargetPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 2px rgba(244, 214, 148, 0.9), 0 0 22px rgba(212, 166, 87, 0.65);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(77, 227, 156, 0.95), 0 0 32px rgba(77, 227, 156, 0.8);
+  }
+}
+.skill-focus-pulse {
+  border-color: #ffe2a8 !important;
+  animation: poe2TargetPulse 0.95s ease-in-out 3;
+}
+.socket-focus-pulse .poe2-socket {
+  border-color: #4de39c !important;
+  animation: poe2TargetPulse 0.95s ease-in-out 3;
+}
+
