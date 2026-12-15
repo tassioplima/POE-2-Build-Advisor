@@ -177,7 +177,7 @@
       padding: 15px;
       margin-bottom: 16px;
       min-width: 0;
-      overflow-wrap: anywhere;
+      overflow-wrap: break-word;
     }
     .card h2 {
       margin: 0 0 10px; font-size: 15px; color: var(--gold); text-transform: uppercase;
@@ -302,18 +302,23 @@
     .sim-bar-before { height: 100%; background: linear-gradient(90deg, #9c7228, #e4be73); position: absolute; left: 0; top: 0; transition: width .2s; }
     .sim-bar-after { height: 100%; background: linear-gradient(90deg, #1f8f5f, #4de39c); position: absolute; left: 0; top: 0; opacity: 0.45; }
 
-    .toggle-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; }
+    .toggle-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 8px; }
     .toggle-tile {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 8px 10px; border-radius: 5px; cursor: pointer; min-width: 0;
+      display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 8px;
+      padding: 9px 11px; border-radius: 5px; cursor: pointer; min-width: 0;
+      overflow-wrap: break-word; word-break: normal;
       background: #100d0b; border: 1px solid #3b2e1e; transition: all .15s ease;
+    }
+    .toggle-tile > div:last-child,
+    .toggle-tile > .toggle-status {
+      align-self: flex-end;
     }
     .toggle-tile:hover { border-color: #d4a657; }
     .toggle-tile.on {
       border-color: #4de39c; background: linear-gradient(135deg, rgba(40,120,82,0.22) 0%, #0e1411 100%);
       box-shadow: 0 0 10px rgba(77,227,156,0.12);
     }
-    .toggle-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .toggle-left { display: flex; align-items: center; gap: 10px; min-width: 0; width: 100%; }
     .toggle-status {
       font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; flex-shrink: 0;
     }
