@@ -70,6 +70,7 @@ class PoB2AssetStore:
         self.adj: dict[int, set[int]] = {}
         self.gems: dict[str, dict[str, Any]] = {}
         self.base_names: list[str] = []
+        self.mod_tiers: list[dict[str, Any]] = []
         self.item_art_index: dict[str, str] = {}
         self.loaded = False
 
@@ -97,13 +98,19 @@ class PoB2AssetStore:
         if CACHE_PATH.exists():
             try:
                 cached = json.loads(CACHE_PATH.read_text(encoding="utf-8"))
-                if cached.get("treeSig") == tree_sig and cached.get("gemsSig") == gems_sig and "baseNames" in cached:
+                if (
+                    cached.get("treeSig") == tree_sig
+                    and cached.get("gemsSig") == gems_sig
+                    and "baseNames" in cached
+                    and "modTiers" in cached
+                ):
                     self.sprites = cached.get("sprites", {})
                     self.sprite_norm_index = cached.get("spriteNorm", {})
                     self.nodes = {int(k): v for k, v in cached.get("nodes", {}).items()}
                     self.adj = {int(k): set(v) for k, v in cached.get("adj", {}).items()}
                     self.gems = cached.get("gems", {})
                     self.base_names = cached.get("baseNames", [])
+                    self.mod_tiers = cached.get("modTiers", [])
                     self._load_item_art_index()
                     self.loaded = True
                     return
@@ -117,6 +124,7 @@ class PoB2AssetStore:
             self._parse_gems_lua(gems_lua)
 
         self._parse_base_names()
+        self._parse_mod_item_lua()
         self._load_item_art_index()
 
         # Gravar cache em disco atomicamente para inicializações instantâneas (<150ms)
@@ -130,6 +138,7 @@ class PoB2AssetStore:
                 "adj": {str(k): list(v) for k, v in self.adj.items()},
                 "gems": self.gems,
                 "baseNames": self.base_names,
+                "modTiers": self.mod_tiers,
             }
             tmp_path = CACHE_PATH.with_suffix(".tmp")
             tmp_path.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
@@ -138,6 +147,105 @@ class PoB2AssetStore:
             pass
 
         self.loaded = True
+
+    def _parse_mod_item_lua(self) -> None:
+        """Lê Data/ModItem.lua oficial do PoB 2 para mapear Prefixos/Sufixos, Tiers (T1..T9) e faixas de roll."""
+        if not self.install_dir:
+            return
+        mod_path = self.install_dir / "Data" / "ModItem.lua"
+        if not mod_path.exists():
+            return
+        try:
+            text = mod_path.read_text(encoding="utf-8", errors="replace")
+        except Exception:
+            return
+
+        line_re = re.compile(
+            r'^\t\["([A-Za-z0-9_]+?)(\d+)(_?)"\]\s*=\s*\{\s*type\s*=\s*"(Prefix|Suffix)"\s*,\s*affix\s*=\s*"([^"]*)"\s*,\s*"([^"]+)"[^\n]*?\blevel\s*=\s*(\d+)\s*,\s*group\s*=\s*"([^"]*)"',
+            re.MULTILINE,
+        )
+        entries: list[dict[str, Any]] = []
+        group_max: dict[str, int] = {}
+        for m in line_re.finditer(text):
+            tier_raw = int(m.group(2))
+            mod_type = m.group(4)
+            affix_name = m.group(5)
+            template = m.group(6)
+            req_lvl = int(m.group(7))
+            group = m.group(8) or m.group(1)
+            # Guardar apenas linhas com 1 placeholder numérico ou faixa simples
+            if "\\n" in template:
+                continue
+            group_key = f"{mod_type}:{group}"
+            if tier_raw > group_max.get(group_key, 0):
+                group_max[group_key] = tier_raw
+
+            # Converter "(40-49)% increased Physical Damage" em regex de captura + faixa
+            range_matches = list(re.finditer(r"\((\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\)", template))
+            if not range_matches:
+                continue
+            parts: list[str] = []
+            last = 0
+            ranges_list: list[list[float]] = []
+            for rm in range_matches:
+                parts.append(re.escape(template[last : rm.start()]))
+                parts.append(r"(\d+(?:\.\d+)?)")
+                ranges_list.append([float(rm.group(1)), float(rm.group(2))])
+                last = rm.end()
+            parts.append(re.escape(template[last:]))
+            regex_str = "^" + "".join(parts) + "$"
+            range_display = template
+            entries.append(
+                {
+                    "groupKey": group_key,
+                    "rawNum": tier_raw,
+                    "affix": "Prefixo" if mod_type == "Prefix" else "Sufixo",
+                    "affixName": affix_name,
+                    "regex": regex_str,
+                    "ranges": ranges_list,
+                    "rangeDisplay": range_display,
+                    "reqLevel": req_lvl,
+                }
+            )
+
+        for e in entries:
+            max_n = group_max.get(e["groupKey"], e["rawNum"])
+            tier_num = max(1, (max_n - e["rawNum"]) + 1)
+            e["tier"] = f"T{tier_num}"
+        self.mod_tiers = entries
+
+    def lookup_mod_info(self, mod_text: str) -> dict[str, str] | None:
+        """Consulta um modificador no ModItem.lua local retornando Prefixo/Sufixo, Tier, nome e faixa."""
+        self.load()
+        clean = mod_text.strip()
+        if not clean or not self.mod_tiers:
+            return None
+        for e in self.mod_tiers:
+            m = re.match(e["regex"], clean, re.IGNORECASE)
+            if not m:
+                continue
+            # Verificar se os números do mod caem dentro da faixa oficial desse Tier
+            ok = True
+            for idx, (lo, hi) in enumerate(e["ranges"], start=1):
+                try:
+                    val = float(m.group(idx))
+                    if val < lo - 0.5 or val > hi + 0.5:
+                        ok = False
+                        break
+                except Exception:
+                    ok = False
+                    break
+            if ok:
+                # Extrair apenas os parênteses de faixa (ex: "(40-49)%")
+                r_m = re.search(r"\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)%?", e["rangeDisplay"])
+                return {
+                    "affix": e["affix"],
+                    "tier": e["tier"],
+                    "affixName": e["affixName"],
+                    "range": r_m.group(0) if r_m else "",
+                    "reqLevel": str(e["reqLevel"]),
+                }
+        return None
 
     def _parse_base_names(self) -> None:
         if not self.install_dir:
@@ -491,6 +599,30 @@ class PoB2AssetStore:
         out.sort(key=lambda n: (not n["isKeystone"], not n["isNotable"], n["name"]))
         return out
 
+    def enrich_build_items(self, build: dict[str, Any]) -> None:
+        """Enriquece os modificadores dos itens equipados com Tiers e faixas oficiais de ModItem.lua."""
+        self.load()
+        seen_ids: set[int] = set()
+        items: list[dict[str, Any]] = list((build.get("equipped") or {}).values())
+        if build.get("primaryWeapon"):
+            items.append(build["primaryWeapon"])
+        if build.get("offhand"):
+            items.append(build["offhand"])
+        for it in items:
+            if not it or id(it) in seen_ids:
+                continue
+            seen_ids.add(id(it))
+            for dm in it.get("detailedMods") or []:
+                if dm.get("affix") == "Implícito":
+                    continue
+                info = self.lookup_mod_info(dm.get("text", ""))
+                if info:
+                    dm["affix"] = info["affix"]
+                    if not dm.get("tier"):
+                        dm["tier"] = info["tier"]
+                    dm["affixName"] = info["affixName"]
+                    dm["range"] = info["range"]
+
     def recommend_passives(
         self,
         allocated_ids: list[int],
@@ -499,19 +631,22 @@ class PoB2AssetStore:
         weapon_type: str | None,
         affinities: list[str],
         main_skill: str,
+        top_meta: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """
         Escaneia a árvore REAL do PoE 2 (tree.lua) e retorna os melhores Notables da árvore
-        e da Ascendência que o jogador ainda NÃO alocou, com seus ícones reais do jogo!
+        e da Ascendência que o jogador ainda NÃO alocou, comparando com a melhor build da comunidade!
         """
         self.load()
         alloc_set = set(allocated_ids)
 
-        # Montar termos de busca ponderados com base na build real
+        # Montar termos de busca ponderados com base na build real + melhor build da comunidade
         weights: dict[str, float] = {}
         w_low = (weapon_type or "").lower()
         ms_low = (main_skill or "").lower()
         aff_set = set(affinities or [])
+        if top_meta:
+            aff_set |= set(top_meta.get("affinities") or [])
 
         if w_low == "dagger" or "viper" in ms_low or "poison" in ms_low:
             weights.update({
@@ -559,6 +694,12 @@ class PoB2AssetStore:
             weights.update({
                 "spear": 5.5, "accuracy": 4.5, "projectile": 4.0, "lightning": 4.0,
                 "critical": 4.0, "attack speed": 3.5,
+            })
+        elif w_low in ("one hand sword", "two hand sword") or class_name.lower() == "duelist":
+            weights.update({
+                "sword": 5.5, "one handed": 4.0, "two handed": 3.5, "attack damage": 4.5,
+                "attack speed": 4.0, "skill speed": 3.5, "lightning": 3.5, "bleed": 3.5,
+                "critical": 3.5, "melee": 3.5, "evasion": 2.5, "armour": 2.5,
             })
         else:
             for a in aff_set:
@@ -698,11 +839,34 @@ class PoB2AssetStore:
 
         mini_tree = self.compute_custom_route(allocated_ids, default_targets, removed_ids=None)
 
+        aligned_count = sum(1 for nd in allocated_resolved if nd.get("advice") in ("keep", "start"))
+        swap_count = sum(1 for nd in allocated_resolved if nd.get("advice") == "swap")
+        total_alloc = max(1, len(allocated_resolved))
+        alignment_pct = round((aligned_count / total_alloc) * 100)
+
+        community_comparison = {
+            "communityBuildName": (top_meta or {}).get("name") or f"Melhor Build {ascendancy or class_name}",
+            "allocatedCount": len(allocated_resolved),
+            "alignedCount": aligned_count,
+            "swapCount": swap_count,
+            "alignmentPct": alignment_pct,
+            "nextTargets": [
+                {
+                    "id": nd["id"],
+                    "name": nd["name"],
+                    "distance": nd.get("distance"),
+                    "estDpsPct": nd.get("estDpsPct", 6.0),
+                }
+                for nd in top_tree[:3]
+            ],
+        }
+
         return {
             "allocated": allocated_resolved,
             "recommendedTree": top_tree,
             "recommendedAscendancy": top_asc,
             "miniTree": mini_tree,
+            "communityComparison": community_comparison,
         }
 
     def estimate_passive_dps_pct(self, node: dict[str, Any], weights: dict[str, float] | None = None) -> float:

@@ -21,6 +21,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+from daily_meta import (
+    get_daily_meta,
+    match_daily_guides_for_build,
+    start_daily_meta_scheduler,
+)
 from meta_builds import (
     META_BUILDS,
     compare_build_with_meta,
@@ -43,7 +48,8 @@ PORT = 18765
 
 
 def build_full_analysis_payload(build: dict[str, Any]) -> dict[str, Any]:
-    """Monta resposta unificada de análise (meta, passivas, skills, arma e diagnósticos)."""
+    """Monta resposta unificada de análise (meta, passivas, skills, arma, tiers e meta diário)."""
+    ASSET_STORE.enrich_build_items(build)
     meta_matches = compare_build_with_meta(build)
     top_meta = meta_matches[0]["meta"] if meta_matches else None
     weapon = build.get("primaryWeapon") or {}
@@ -59,9 +65,11 @@ def build_full_analysis_payload(build: dict[str, Any]) -> dict[str, Any]:
         weapon.get("weaponType"),
         weapon.get("affinities") or [],
         build.get("mainSkill") or "",
+        top_meta=top_meta,
     )
     skills_panel = ASSET_STORE.enrich_skills_panel(build.get("skillGroups") or [], top_meta)
     diagnostics = ASSET_STORE.analyze_diagnostics(build, top_meta)
+    daily_meta = match_daily_guides_for_build(get_daily_meta(force_refresh=False), build)
     return {
         "build": build,
         "metaMatches": meta_matches,
@@ -69,6 +77,7 @@ def build_full_analysis_payload(build: dict[str, Any]) -> dict[str, Any]:
         "passives": passives,
         "skillsPanel": skills_panel,
         "diagnostics": diagnostics,
+        "dailyMeta": daily_meta,
     }
 
 
@@ -183,7 +192,10 @@ class AdvisorHandler(BaseHTTPRequestHandler):
             )
             return
         if path == "/api/meta":
-            self._send_json({"metaBuilds": META_BUILDS})
+            self._send_json({"metaBuilds": META_BUILDS, "dailyMeta": get_daily_meta(force_refresh=False)})
+            return
+        if path == "/api/daily-meta":
+            self._send_json(get_daily_meta(force_refresh=False))
             return
         if path == "/api/item-art":
             qs = urllib.parse.parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "")
@@ -272,6 +284,12 @@ class AdvisorHandler(BaseHTTPRequestHandler):
                 self._send_json({"results": results})
                 return
 
+            if path == "/api/daily-meta/refresh":
+                daily_raw = get_daily_meta(force_refresh=True)
+                matched = match_daily_guides_for_build(daily_raw, body.get("build"))
+                self._send_json({"dailyMeta": matched})
+                return
+
             if path == "/api/compare-pob":
                 local_build = body.get("localBuild")
                 target_code = body.get("targetCode", "")
@@ -326,7 +344,8 @@ def main() -> None:
 
     url = f"http://127.0.0.1:{chosen_port}"
     ASSET_STORE.load()
-    print(f"PoE 2 Build Advisor rodando em {url} (cache carregado: {len(ASSET_STORE.nodes)} passivas)", flush=True)
+    start_daily_meta_scheduler()
+    print(f"PoE 2 Build Advisor rodando em {url} (cache carregado: {len(ASSET_STORE.nodes)} passivas, {len(ASSET_STORE.mod_tiers)} tiers)", flush=True)
     if "--no-browser" not in sys.argv:
         try:
             webbrowser.open(url)

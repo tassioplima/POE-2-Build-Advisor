@@ -626,6 +626,8 @@
               </div>
             </div>
 
+            <div id="treeCommunityCompare" style="margin-bottom:10px;"></div>
+
             <div style="display:flex; gap:8px; margin-bottom:10px;">
               <input type="text" id="treeSearchInput" placeholder="Buscar passiva na árvore real (ex: Poison, Dagger, Crit, Life, Speed)..." onkeydown="if(event.key==='Enter') searchPassivesNow()" />
               <button class="primary" onclick="searchPassivesNow()">Buscar</button>
@@ -656,6 +658,13 @@
 
     <!-- TELA 4: BUILDS META & COMPARADOR POB -->
     <section id="scr-meta" class="screen">
+      <div class="card" id="dailyMetaCard">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <h2 style="margin:0;">Verificação Diária da Comunidade (1x/dia)</h2>
+          <button class="primary" onclick="refreshDailyMetaNow()" id="btnRefreshDailyMeta">Verificar Agora</button>
+        </div>
+        <div id="dailyMetaContainer" class="muted">Aguardando sincronização com builds da comunidade...</div>
+      </div>
       <div class="card">
         <h2>Match com Builds Meta &amp; Linha de Desenvolvimento</h2>
         <p class="muted">Clique em <strong>Aplicar Plano desta Build</strong> para ativar os suportes e passivas dela no seu Simulador e na sua Árvore.</p>
@@ -733,6 +742,7 @@
     const appState = {
       build: null,
       metaMatches: [],
+      dailyMeta: null,
       passives: null,
       skillsPanel: null,
       diagnostics: [],
@@ -899,11 +909,13 @@
         const exps = detailed.filter(d => d.affix !== "Implícito");
         const renderRow = (d) => {
           const cls = d.affix === "Prefixo" ? "prefixo" : (d.affix === "Sufixo" ? "sufixo" : "implicito");
+          const rangeBadge = d.range ? `<span style="color:#8fa6c2; font-size:0.85em; margin-left:4px;">${escapeHtml(d.range)}</span>` : "";
+          const tierLabel = [d.affixName ? `"${escapeHtml(d.affixName)}"` : "", escapeHtml(d.tier || "")].filter(Boolean).join(" • ");
           return `
             <div class="tt-affix-row">
               <span class="tt-affix-badge ${cls}">${escapeHtml(d.affix)}</span>
-              <span style="color:${d.affix === 'Implícito' ? '#f4d694' : '#84b9ff'};">${escapeHtml(d.text)}</span>
-              <span class="tt-tier">${escapeHtml(d.tier || "")}</span>
+              <span style="color:${d.affix === 'Implícito' ? '#f4d694' : '#84b9ff'};">${escapeHtml(d.text)}${rangeBadge}</span>
+              <span class="tt-tier">${tierLabel}</span>
             </div>`;
         };
         modsBlock = `
@@ -1027,6 +1039,7 @@
     function hydrateFromAnalysis(data) {
       appState.build = data.build;
       appState.metaMatches = data.metaMatches || [];
+      appState.dailyMeta = data.dailyMeta || null;
       appState.passives = data.passives || { allocated: [], recommendedTree: [], recommendedAscendancy: [], miniTree: {} };
       appState.skillsPanel = data.skillsPanel || { rows: [], capacity: { str: 0, dex: 0, int: 0 }, missingCoreSkillsEnriched: [] };
       appState.diagnostics = data.diagnostics || [];
@@ -1495,6 +1508,36 @@
       const mt = p.miniTree || { nodes: [], edges: [], pathOrder: [], stepsDetail: [], targets: [] };
 
       document.getElementById("treeRouteTitle").textContent = `Árvore de Passivas — Caminho Desejado (${mt.totalNewPoints || 0} próximos pontos)`;
+      const cc = p.communityComparison;
+      const ccBox = document.getElementById("treeCommunityCompare");
+      if (ccBox) {
+        if (cc) {
+          const targetsHtml = (cc.nextTargets || []).map(t =>
+            `<span class="pill green" style="cursor:pointer;" onclick="focusPassiveNode(${t.id})">★ ${escapeHtml(t.name)} (+${t.points} pts)</span>`
+          ).join(" ");
+          ccBox.innerHTML = `
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px; padding:10px 12px; background:rgba(15,18,24,0.88); border:1px solid #4a3a22; border-radius:8px;">
+              <div>
+                <div style="font-size:11px; text-transform:uppercase; color:#d8b36a; font-weight:700;">Seu Caminho Atual</div>
+                <div style="font-size:13px; margin-top:3px;">
+                  <strong>${cc.allocatedCount || 0}</strong> nós alocados
+                  <span class="pill" style="margin-left:4px;">${cc.alignedCount || 0} alinhados</span>
+                  ${cc.swapCount ? `<span class="pill red" title="Nós fora da rota principal recomendada">${cc.swapCount} desvios</span>` : ""}
+                </div>
+              </div>
+              <div>
+                <div style="font-size:11px; text-transform:uppercase; color:#6ee7b7; font-weight:700;">Caminho Recomendado da Comunidade</div>
+                <div style="font-size:13px; margin-top:3px;">
+                  <strong>${escapeHtml(cc.communityBuildName || "Build Meta")}</strong>
+                  <span class="pill green" style="margin-left:4px;">${cc.alignmentPct || 0}% alinhado</span>
+                </div>
+                ${targetsHtml ? `<div style="margin-top:6px; display:flex; gap:4px; flex-wrap:wrap;">${targetsHtml}</div>` : ""}
+              </div>
+            </div>`;
+        } else {
+          ccBox.innerHTML = "";
+        }
+      }
       document.getElementById("treeTargetsBar").innerHTML = (mt.targets || []).map(t =>
         `<span class="pill green" style="cursor:pointer;" onclick="focusPassiveNode(${t.id})">★ ${escapeHtml(t.name)} (+${t.points} pts)</span>`
       ).join("") || `<span class="muted">Clique em qualquer Notable recomendado para traçar a rota</span>`;
@@ -1803,8 +1846,58 @@
     }
 
     // ===== TELA 4: BUILDS META & POB VS POB =====
+    async function refreshDailyMetaNow() {
+      const btn = document.getElementById("btnRefreshDailyMeta");
+      const box = document.getElementById("dailyMetaContainer");
+      if (btn) { btn.disabled = true; btn.textContent = "Verificando..."; }
+      try {
+        const res = await fetch("/api/daily-meta/refresh", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ build: appState.build })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Erro ao verificar meta diário");
+        if (data.dailyMeta) {
+          appState.dailyMeta = data.dailyMeta;
+          renderMetaScreen();
+          showMsg("Builds da comunidade atualizadas agora!");
+        }
+      } catch (err) {
+        if (box) box.innerHTML = `<span style="color:#f87171;">Falha na verificação: ${escapeHtml(err.message)}</span>`;
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Verificar Agora"; }
+      }
+    }
+
     function renderMetaScreen() {
       const b = appState.build;
+      const dm = appState.dailyMeta;
+      const dmBox = document.getElementById("dailyMetaContainer");
+      if (dmBox) {
+        if (dm && (dm.bestCommunityGuide || (dm.recommendedForYou && dm.recommendedForYou.length))) {
+          const best = dm.bestCommunityGuide || dm.recommendedForYou[0];
+          const recList = (dm.recommendedForYou || []).slice(0, 4).map(g =>
+            `<a href="${escapeHtml(g.url || "#")}" target="_blank" class="pill" style="text-decoration:none; color:#9ec5ff;">${escapeHtml(g.title || g.slug)} (${g.score || 0}%) ↗</a>`
+          ).join(" ");
+          const checkedStr = dm.lastCheckedIso ? new Date(dm.lastCheckedIso).toLocaleString("pt-BR") : "Agora";
+          dmBox.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <div>
+                <div style="font-size:14px; font-weight:700; color:var(--gold-bright);">
+                  ★ Melhor Guia Atual da Comunidade: <a href="${escapeHtml(best.url || "#")}" target="_blank" style="color:#8dffcb; text-decoration:underline;">${escapeHtml(best.title || "Guia Maxroll")} ↗</a>
+                </div>
+                <div class="muted" style="font-size:12px; margin-top:4px;">
+                  Fonte: <strong>${escapeHtml(dm.source || "maxroll.gg")}</strong> • ${dm.guidesCount || 0} guias indexados • Última checagem: ${escapeHtml(checkedStr)}
+                </div>
+              </div>
+              <span class="pill green">${best.score ? best.score + "% Afinidade" : "Ativo 24h"}</span>
+            </div>
+            ${recList ? `<div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;"><span class="muted" style="font-size:11.5px;">Top comunidade para sua classe:</span> ${recList}</div>` : ""}`;
+        } else {
+          dmBox.innerHTML = `<span class="muted">Sincronização automática 1x/dia (${dm && dm.guidesCount ? dm.guidesCount + " guias" : "clique em Verificar Agora para consultar Maxroll"}).</span>`;
+        }
+      }
       const matches = appState.metaMatches || [];
       document.getElementById("metaMatchesContainer").innerHTML = matches.slice(0, 4).map((m, idx) => {
         const meta = m.meta;

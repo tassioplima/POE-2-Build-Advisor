@@ -9,6 +9,7 @@ env/
 # Derived local asset caches & temporary files
 cache_tree*.json
 cache_item*.json
+cache_daily_meta.json
 cache_item_images/
 *.tmp
 *.log
