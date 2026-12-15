@@ -506,13 +506,13 @@
   }
 
   const SKILL_TOOLTIPS_PT = {
-    "parry": { role: "Bloqueio / Postura", desc: "Defende ataques preparando postura para contra-golpes e Buffs." },
-    "engage": { role: "Aproximação Rápida", desc: "Avança instantaneamente até o inimigo para abrir a rotação." },
-    "charged slash": { role: "Principal • Raio & Área", desc: "Corte frontal que converte 75% do físico em Raio e dispara projéteis elétricos." },
-    "sword slash": { role: "DPS Contínuo • Espada", desc: "Golpe rápido de espada de alto ataque/segundo para finalizar alvos e chefes." },
-    "bloodied blade": { role: "Sangramento & Golpe", desc: "Aplica corte profundo causando Bleeding contínuo no alvo." },
-    "haemorrhage": { role: "Explosão de Bleed", desc: "Amplifica dano de Sangramento em alvos já feridos." },
-    "sand scour": { role: "Controle & Área", desc: "Ataque em leque com areia e impacto físico para enfraquecer grupos." },
+    "parry": { role: "Bloqueio / Postura (Aparar)", desc: "Prepara sua espada para aparar o próximo golpe e retaliar, deixando o inimigo vulnerável." },
+    "engage": { role: "Golpe • Retorno (Consome Parry)", desc: "Desfere uma estocada com empurrão e atordoamento; ao atingir um inimigo aparado, explode em área e gera 1 Carga de Frenesi." },
+    "charged slash": { role: "Principal • Raio & Área", desc: "Corte frontal que converte dano físico em Raio e dispara projéteis elétricos." },
+    "sword slash": { role: "DPS Contínuo • Espada", desc: "Golpe rápido de espada; dispara ondas de choque, sangue ou discos de areia conforme a postura." },
+    "bloodied blade": { role: "Canalizado • Sangue & Golpe", desc: "Avança girando em dois cortes; ao atingir um alvo aparado, consome a penalidade com corte extra." },
+    "haemorrhage": { role: "Explosão de Bleed", desc: "Série de três cortes estendidos que abrem feridas e amplificam dano em alvos sangrando." },
+    "sand scour": { role: "Canalizado • Areia & Stun", desc: "Recua lançando areia ao cortar para a frente, Cegando inimigos e causando Atordoamento Pesado." },
     "viper strike": { role: "Principal • Veneno", desc: "Dash corpo-a-corpo que aplica veneno concentrado no alvo." },
     "pestilent volley": { role: "Clear • Gas Cloud", desc: "Salta para trás atirando adagas que detonam nuvens tóxicas em alvos envenenados." },
     "shroud": { role: "Stealth & Ambush", desc: "Entra em furtividade preparando crítico garantido / bônus de emboscada." },
@@ -533,6 +533,7 @@
       name: r.activeSkill,
       color: r.color || "dex",
       sprite: r.sprite || null,
+      iconUrl: r.iconUrl || null,
       tags: r.tagString || r.gemType || "",
       level: r.level || null,
     }));
@@ -543,27 +544,46 @@
           name: c.name,
           color: c.color || "dex",
           sprite: c.sprite || null,
+          iconUrl: c.iconUrl || null,
           tags: c.tagString || c.gemType || "",
           level: null,
         });
       }
     });
-    // Match por nome mais longo contido no texto
-    candidates.sort((a, b) => b.name.length - a.name.length);
+    // Match pelo skill que aparece primeiro no texto (ou nome mais longo)
+    candidates.sort((a, b) => {
+      const ia = low.indexOf((a.name || "").toLowerCase());
+      const ib = low.indexOf((b.name || "").toLowerCase());
+      if (ia !== -1 && ib !== -1 && ia !== ib) return ia - ib;
+      return b.name.length - a.name.length;
+    });
     let matched = candidates.find((c) => c.name && low.includes(c.name.toLowerCase())) || null;
-    const tipKey = Object.keys(SKILL_TOOLTIPS_PT).find((k) => low.includes(k));
+    const tipKey = (matched && SKILL_TOOLTIPS_PT[matched.name.toLowerCase()])
+      ? matched.name.toLowerCase()
+      : Object.keys(SKILL_TOOLTIPS_PT)
+          .filter((k) => low.includes(k))
+          .sort((a, b) => low.indexOf(a) - low.indexOf(b) || b.length - a.length)[0];
     const tip = tipKey ? SKILL_TOOLTIPS_PT[tipKey] : null;
     if (!matched && tipKey) {
-      matched = { name: tipKey, color: "str", sprite: null, tags: tip.role, level: null };
+      matched = { name: tipKey, color: "str", sprite: null, iconUrl: null, tags: tip.role, level: null };
     }
     return { matched, tip };
   }
 
   function renderSkillMiniBadge(info, fallbackLabel) {
     if (!info) return "";
-    const sp = info.sprite
-      ? `<span class="passive-sprite" style="width:${info.sprite.w}px;height:${info.sprite.h}px;background-position:-${info.sprite.x}px -${info.sprite.y}px;transform:scale(0.6);"></span>`
-      : esc((fallbackLabel || info.name || "?").slice(0, 2).toUpperCase());
+    if (info.iconUrl) {
+      return `<div class="poe2-rot-skill-icon ${esc(info.color || "dex")}"><img src="${esc(info.iconUrl)}" alt="${esc(info.name || "")}"></div>`;
+    }
+    let sp;
+    if (info.sprite) {
+      const scale = 32 / Math.max(info.sprite.w || 49, 1);
+      const dw = Math.round((info.sprite.w || 49) * scale);
+      const dh = Math.round((info.sprite.h || 49) * scale);
+      sp = `<span style="width:${dw}px;height:${dh}px;display:inline-block;overflow:hidden;flex-shrink:0;"><span class="passive-sprite" style="width:${info.sprite.w}px;height:${info.sprite.h}px;background-position:-${info.sprite.x}px -${info.sprite.y}px;transform-origin:0 0;transform:scale(${scale.toFixed(3)});display:block;"></span></span>`;
+    } else {
+      sp = esc((fallbackLabel || info.name || "?").slice(0, 2).toUpperCase());
+    }
     return `<div class="poe2-rot-skill-icon ${esc(info.color || "dex")}">${sp}</div>`;
   }
 
@@ -716,7 +736,7 @@
                onmousemove="if(typeof movePoE2Tooltip==='function')movePoE2Tooltip(event)"
                onmouseleave="if(typeof hidePoE2Tooltip==='function')hidePoE2Tooltip()">
             <div class="poe2-step-badge">${idx + 1}</div>
-            ${matched ? renderSkillMiniBadge(matched, matched.name) : ""}
+              ${matched ? renderSkillMiniBadge(matched, matched.name) : ""}
             <div class="poe2-step-body">
               ${st.title ? `<span class="poe2-step-title">${esc(st.title)}:</span>` : ""}
               <span>${esc(st.detail || st.title)}</span>

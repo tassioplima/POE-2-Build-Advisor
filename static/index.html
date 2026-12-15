@@ -801,7 +801,19 @@
 
     function spriteHtml(sprite, scale = 1) {
       if (!sprite) return "";
-      return `<span class="passive-sprite" style="width:${sprite.w}px;height:${sprite.h}px;background-position:-${sprite.x}px -${sprite.y}px;transform:scale(${scale});"></span>`;
+      const dw = Math.max(1, Math.round((sprite.w || 49) * scale));
+      const dh = Math.max(1, Math.round((sprite.h || 49) * scale));
+      return `<span style="width:${dw}px;height:${dh}px;display:inline-block;overflow:hidden;flex-shrink:0;position:relative;"><span class="passive-sprite" style="width:${sprite.w}px;height:${sprite.h}px;background-position:-${sprite.x}px -${sprite.y}px;transform-origin:0 0;transform:scale(${scale});display:block;"></span></span>`;
+    }
+
+    function skillVisualHtml(skillObj, fallbackText = "?", spriteScale = 0.8) {
+      if (skillObj && skillObj.iconUrl) {
+        return `<img src="${escapeHtml(skillObj.iconUrl)}" alt="${escapeHtml(skillObj.name || skillObj.activeSkill || "")}" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:3px;">`;
+      }
+      if (skillObj && skillObj.sprite) {
+        return spriteHtml(skillObj.sprite, spriteScale);
+      }
+      return escapeHtml(fallbackText);
     }
 
     // ===== TOOLTIP FLUTUANTE + MODO [ALT] INSPECIONAR =====
@@ -1247,7 +1259,7 @@
         tiles.push(`
           <div class="toggle-tile ${isOn ? "on" : ""}" onclick="toggleSynergySkill(${JSON.stringify(sk.name)})">
             <div class="toggle-left">
-              <div class="poe2-skill-icon ${sk.color}" style="width:30px;height:30px;">${sk.sprite ? spriteHtml(sk.sprite, 0.62) : escapeHtml(sk.name.slice(0,2))}</div>
+              <div class="poe2-skill-icon ${sk.color}" style="width:30px;height:30px;overflow:hidden;">${skillVisualHtml(sk, sk.name.slice(0,2), 0.62)}</div>
               <div style="min-width:0;">
                 <div style="font-size:12px;font-weight:700;color:var(--gold-bright);">[Skill] ${escapeHtml(sk.name)}</div>
                 <div class="muted" style="font-size:11px;">Sinergia da build • +${sk.gainPct}% DPS</div>
@@ -1447,7 +1459,7 @@
                  onmouseenter="triggerSlotTooltip(event, this)"
                  onmousemove="movePoE2Tooltip(event)"
                  onmouseleave="hidePoE2Tooltip()">
-              ${row.sprite ? spriteHtml(row.sprite, 1.1) : escapeHtml(initials)}
+              ${skillVisualHtml(row, initials, 1.05)}
             </div>
             <div class="poe2-skill-body">
               <div class="poe2-skill-top">
@@ -1469,7 +1481,7 @@
         return `
           <div class="toggle-tile ${isOn ? "on" : ""}" onclick="toggleSynergySkill(${JSON.stringify(sk.name)})">
             <div class="toggle-left">
-              <div class="poe2-skill-icon ${sk.color}" style="width:40px;height:40px;">${sk.sprite ? spriteHtml(sk.sprite, 0.8) : escapeHtml(sk.name.slice(0,2))}</div>
+              <div class="poe2-skill-icon ${sk.color}" style="width:40px;height:40px;overflow:hidden;">${skillVisualHtml(sk, sk.name.slice(0,2), 0.8)}</div>
               <div>
                 <div style="font-weight:700;color:var(--gold-bright);">${escapeHtml(sk.name)}</div>
                 <div class="muted" style="font-size:11px;">${escapeHtml(sk.tagString || sk.gemType)} • +${sk.gainPct}% DPS</div>

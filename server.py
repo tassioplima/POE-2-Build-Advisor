@@ -155,6 +155,22 @@ class AdvisorHandler(BaseHTTPRequestHandler):
                         return
             self.send_error(HTTPStatus.NOT_FOUND, "Background não encontrado")
             return
+        if path.startswith("/pob-assets/skill-icon/"):
+            ASSET_STORE.load()
+            fname = path[len("/pob-assets/skill-icon/") :]
+            m_icon = re.fullmatch(r"(\d+)\.png", fname)
+            if m_icon:
+                png = ASSET_STORE.get_skill_icon_png(int(m_icon.group(1)))
+                if png:
+                    self.send_response(HTTPStatus.OK)
+                    self.send_header("Content-Type", "image/png")
+                    self.send_header("Content-Length", str(len(png)))
+                    self.send_header("Cache-Control", "public, max-age=86400")
+                    self.end_headers()
+                    self.wfile.write(png)
+                    return
+            self.send_error(HTTPStatus.NOT_FOUND, "Ícone de skill não encontrado")
+            return
         if path.startswith("/pob-assets/ui/"):
             ASSET_STORE.load()
             fname = path[len("/pob-assets/ui/") :]

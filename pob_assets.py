@@ -7,6 +7,8 @@ Carregador de assets reais do Path of Building 2 (PoE 2 1.0):
 
 from __future__ import annotations
 
+import ctypes
+import io
 import json
 import math
 import os
@@ -71,6 +73,9 @@ class PoB2AssetStore:
         self.gems: dict[str, dict[str, Any]] = {}
         self.base_names: list[str] = []
         self.mod_tiers: list[dict[str, Any]] = []
+        self.skill_icon_slices: dict[str, int] = {}
+        self._skill_dds_bytes: bytes | None = None
+        self._skill_png_cache: dict[int, bytes] = {}
         self.item_art_index: dict[str, str] = {}
         self.loaded = False
 
@@ -103,6 +108,7 @@ class PoB2AssetStore:
                     and cached.get("gemsSig") == gems_sig
                     and "baseNames" in cached
                     and "modTiers" in cached
+                    and "skillSlices" in cached
                 ):
                     self.sprites = cached.get("sprites", {})
                     self.sprite_norm_index = cached.get("spriteNorm", {})
@@ -111,6 +117,7 @@ class PoB2AssetStore:
                     self.gems = cached.get("gems", {})
                     self.base_names = cached.get("baseNames", [])
                     self.mod_tiers = cached.get("modTiers", [])
+                    self.skill_icon_slices = {str(k): int(v) for k, v in cached.get("skillSlices", {}).items()}
                     self._load_item_art_index()
                     self.loaded = True
                     return
@@ -125,6 +132,7 @@ class PoB2AssetStore:
 
         self._parse_base_names()
         self._parse_mod_item_lua()
+        self._load_skill_icon_slices()
         self._load_item_art_index()
 
         # Gravar cache em disco atomicamente para inicializações instantâneas (<150ms)
@@ -139,6 +147,7 @@ class PoB2AssetStore:
                 "gems": self.gems,
                 "baseNames": self.base_names,
                 "modTiers": self.mod_tiers,
+                "skillSlices": self.skill_icon_slices,
             }
             tmp_path = CACHE_PATH.with_suffix(".tmp")
             tmp_path.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
@@ -563,8 +572,12 @@ class PoB2AssetStore:
         key = gem_name.lower().strip()
         base_key = re.sub(r"\s+(i|ii|iii)$", "", key)
         found = self.gems.get(key) or self.gems.get(base_key)
+        icon_url = self.get_skill_icon_url(gem_name)
         if found:
-            return dict(found)
+            out = dict(found)
+            if icon_url:
+                out["iconUrl"] = icon_url
+            return out
         # Fallback inteligente de cor por palavras-chave
         low = key
         if any(w in low for w in ("fire", "heft", "brutal", "rage", "fist", "slam", "blood", "bleed", "close combat", "ruthless", "aftershock", "martial")):
@@ -586,7 +599,116 @@ class PoB2AssetStore:
             "isSupport": is_support,
             "tier": 1,
             "sprite": self.find_icon_for_gem(gem_name, is_support),
+            "iconUrl": icon_url,
         }
+
+    def _load_skill_icon_slices(self) -> None:
+        """Mapeia nomes de habilidades reais de PoE 2 para o índice no atlas gem-icons_64_64_BC1.dds.zst."""
+        if not self.install_dir:
+            return
+        sa_path = self.install_dir / "Data" / "Skills" / "SkillAssets.lua"
+        if not sa_path.exists():
+            return
+        try:
+            sa_text = sa_path.read_text(encoding="utf-8", errors="replace")
+        except Exception:
+            return
+        m = re.search(r'\["gem-icons_64_64_BC1\.dds\.zst"\]=\{(.*?)\n\t\t\}', sa_text, re.S)
+        if not m:
+            return
+        icon_slices: dict[str, int] = {}
+        for em in re.finditer(r'\["([^"]+)"\]\s*=\s*(\d+)', m.group(1)):
+            icon_slices[em.group(1).lower()] = int(em.group(2))
+
+        skill_to_slice: dict[str, int] = {}
+        skill_icon_path: dict[str, str] = {}
+        skills_dir = self.install_dir / "Data" / "Skills"
+        for f in sorted(skills_dir.glob("*.lua")):
+            if f.name == "SkillAssets.lua":
+                continue
+            try:
+                txt = f.read_text(encoding="utf-8", errors="replace")
+            except Exception:
+                continue
+            for sm in re.finditer(r'skills\["([^"]+)"\]\s*=\s*\{(.*?)(?=\nskills\[|\Z)', txt, re.S):
+                blk = sm.group(2)
+                nm = re.search(r'^\s*name\s*=\s*"([^"]+)"', blk, re.M)
+                ic = re.search(r'^\s*icon\s*=\s*"([^"]+)"', blk, re.M)
+                if not (nm and ic):
+                    continue
+                ic_low = ic.group(1).lower()
+                s_idx = icon_slices.get(ic_low)
+                if not s_idx:
+                    continue
+                sname = nm.group(1).lower().strip()
+                prev_ic = skill_icon_path.get(sname, "")
+                # Preferir variantes Sword/Duelist em vez de Buckler para habilidades compartilhadas como Parry
+                prefer_new = (sname not in skill_to_slice) or (
+                    "buckler" in prev_ic and "duelistparry" in ic_low
+                )
+                if prefer_new:
+                    skill_to_slice[sname] = s_idx
+                    skill_icon_path[sname] = ic_low
+
+        self.skill_icon_slices = skill_to_slice
+
+    def get_skill_icon_url(self, skill_name: str) -> str | None:
+        if not skill_name:
+            return None
+        self.load()
+        key = skill_name.lower().strip()
+        base_key = re.sub(r"\s+(i|ii|iii)$", "", key)
+        s_idx = self.skill_icon_slices.get(key) or self.skill_icon_slices.get(base_key)
+        if s_idx:
+            return f"/pob-assets/skill-icon/{s_idx}.png"
+        return None
+
+    def get_skill_icon_png(self, slice_idx: int) -> bytes | None:
+        """Extrai o ícone real 64x64 PNG de gem-icons_64_64_BC1.dds.zst usando a zstd.dll do PoB 2."""
+        if slice_idx < 1 or not self.install_dir:
+            return None
+        cached = self._skill_png_cache.get(slice_idx)
+        if cached:
+            return cached
+        if self._skill_dds_bytes is None:
+            zst_path = self.install_dir / "Data" / "Skills" / "gem-icons_64_64_BC1.dds.zst"
+            zstd_dll = self.install_dir / "zstd.dll"
+            if not zst_path.exists() or not zstd_dll.exists():
+                return None
+            try:
+                lib = ctypes.CDLL(str(zstd_dll))
+                raw = zst_path.read_bytes()
+                lib.ZSTD_getFrameContentSize.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+                lib.ZSTD_getFrameContentSize.restype = ctypes.c_uint64
+                lib.ZSTD_decompress.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p, ctypes.c_size_t]
+                lib.ZSTD_decompress.restype = ctypes.c_size_t
+                dsize = lib.ZSTD_getFrameContentSize(raw, len(raw))
+                if dsize <= 0 or dsize > 32 * 1024 * 1024:
+                    return None
+                buf = ctypes.create_string_buffer(dsize)
+                res = lib.ZSTD_decompress(buf, dsize, raw, len(raw))
+                self._skill_dds_bytes = buf.raw[:res]
+            except Exception:
+                return None
+        dds = self._skill_dds_bytes
+        if not dds:
+            return None
+        # Cabeçalho DDS (128) + DX10 (20) = 148 bytes; cada fatia 64x64 BC1 c/ 7 mips = 2744 bytes
+        offset = 148 + (slice_idx - 1) * 2744
+        if offset + 2048 > len(dds):
+            return None
+        try:
+            from PIL import Image  # type: ignore
+
+            mip0 = dds[offset : offset + 2048]
+            img = Image.frombytes("RGBA", (64, 64), mip0, "bcn", 1)
+            out = io.BytesIO()
+            img.save(out, format="PNG", optimize=True)
+            png_bytes = out.getvalue()
+            self._skill_png_cache[slice_idx] = png_bytes
+            return png_bytes
+        except Exception:
+            return None
 
     def resolve_allocated_passives(self, node_ids: list[int]) -> list[dict[str, Any]]:
         self.load()
@@ -1296,6 +1418,7 @@ class PoB2AssetStore:
                     "gemType": active_info["gemType"],
                     "tagString": active_info["tagString"],
                     "sprite": active_info["sprite"],
+                    "iconUrl": active_info.get("iconUrl"),
                     "equippedSupports": equipped_supports,
                     "recommendedSupports": recommended_supports[: max(0, 5 - len(equipped_supports))],
                 }
@@ -1319,6 +1442,7 @@ class PoB2AssetStore:
                     "gemType": sk_info["gemType"],
                     "tagString": sk_info["tagString"],
                     "sprite": sk_info["sprite"],
+                    "iconUrl": sk_info.get("iconUrl"),
                     "gainPct": 18 if "herald" in norm_sk else 12,
                     "reason": f"Habilidade chave da build {top_meta.get('name', '')} ainda não equipada.",
                 }
@@ -1335,6 +1459,7 @@ class PoB2AssetStore:
                     "gemType": sk_info["gemType"],
                     "tagString": sk_info["tagString"],
                     "sprite": sk_info["sprite"],
+                    "iconUrl": sk_info.get("iconUrl"),
                 }
             )
 
