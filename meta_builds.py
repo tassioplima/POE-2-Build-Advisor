@@ -891,6 +891,59 @@ META_BUILDS: list[dict[str, Any]] = [
             {"name": "Ryslatha's Coil", "reason": "Aumenta muito o dano físico máximo, elevando drasticamente o teto do Bleed"},
         ],
     },
+    {
+        "id": "duelist-lightning-charged-slash",
+        "name": "Charged Slash / Sword Slash Duelist (Espada & Raio)",
+        "className": "Duelist",
+        "ascendancy": "Duelist",
+        "weaponTypes": ["One Hand Sword", "Two Hand Sword", "Buckler", "Shield"],
+        "affinities": ["lightning", "physical", "melee", "attack_speed", "crit", "bleed"],
+        "tier": "S",
+        "playstyle": "Combate ágil com Parry + Engage, Cortes elétricos com Charged Slash e burst rápido com Sword Slash / Bloodied Blade",
+        "mainSkill": "Charged Slash",
+        "bossSkill": "Sword Slash",
+        "coreSkills": ["Charged Slash", "Sword Slash", "Bloodied Blade", "Parry", "Engage", "Sand Scour", "Haemorrhage", "Herald of Thunder"],
+        "idealSupports": {
+            "Charged Slash": [
+                {"name": "Martial Tempo", "mult": 1.25, "reason": "+25% More Attack Speed — acelera muito o combo frontal e o giro preparado"},
+                {"name": "Primal Armament", "mult": 1.25, "reason": "+25% More Weapon Elemental Damage — multiplica os 75% de conversão para Raio"},
+                {"name": "Lightning Infusion", "mult": 1.22, "reason": "Adiciona 25% do dano como Lightning extra nos projéteis propagados"},
+                {"name": "Close Combat", "mult": 1.25, "reason": "+25% More Melee Damage de curta distância"},
+                {"name": "Innervate", "mult": 1.20, "reason": "Bônus de dano elétrico contínuo após eletrificar os inimigos"},
+            ],
+            "Sword Slash": [
+                {"name": "Martial Tempo", "mult": 1.25, "reason": "+25% More Attack Speed para spam rápido de DPS"},
+                {"name": "Heft", "mult": 1.22, "reason": "Eleva o dano físico máximo da espada"},
+                {"name": "Close Combat", "mult": 1.25, "reason": "+25% More Melee Damage"},
+            ],
+        },
+        "weaponPriorities": [
+            "Espada de Uma Mão ou Duas Mãos com alto dano Físico + Lightning Damage",
+            "Increased Attack Speed % (escala Sword Slash e Charged Slash)",
+            "Critical Hit Chance % e +Level of Melee Skills",
+        ],
+        "progression": [
+            {"stage": "Campanha (Lv 1-50)", "focus": "Use Engage + Parry para abrir luta, Sword Slash para DPS base e Charged Slash + Martial Tempo para limpar packs eletrificados"},
+            {"stage": "Early Maps (Lv 50-78)", "focus": "Ativar Herald of Thunder + fechar 75% resistências + buscar Espadas com alto pDPS e Attack Speed"},
+            {"stage": "Endgame (Lv 78+)", "focus": "Escalar Crítico + Eletrificação (Shock) + Primal Armament / Supercritical para derreter bosses"},
+        ],
+        "links": {
+            "poeNinja": "https://poe.ninja/poe2/builds?class=Duelist",
+            "maxroll": "https://maxroll.gg/poe2/build-guides",
+            "mobalytics": "https://mobalytics.gg/poe-2/builds",
+        },
+        "combatRotation": [
+            "1. Entre no grupo com Engage ou bloqueie com Parry para preparar a postura",
+            "2. Dispare Charged Slash para eletrocutar e propagar projéteis de raio em área",
+            "3. Aplique Bloodied Blade / Haemorrhage nos alvos mais resistentes para dano contínuo",
+            "4. Finalize o boss com sequência rápida de Sword Slash aproveitando o Shock ativo",
+        ],
+        "keyUniques": [
+            {"name": "Starkonja's Head", "reason": "Ótima combinação de Destreza, Evasão, Vida e Critical Hit Chance para Duelista"},
+            {"name": "Belly of the Beast", "reason": "Forte camada de Vida máxima e Armadura/Evasão para combate melee"},
+            {"name": "Headhunter / Rare Stygian", "reason": "Cinto com Vida e Resistências para fechar cap elemental no endgame"},
+        ],
+    },
 ]
 
 
@@ -956,49 +1009,54 @@ def compare_build_with_meta(local_build: dict[str, Any]) -> list[dict[str, Any]]
         score = 0.0
         reasons: list[str] = []
 
-        # 1. Classe / Ascendência (até 30 pts)
-        if local_asc == meta["ascendancy"].lower():
-            score += 30
+        # 1. Classe / Ascendência (peso dominante para nunca recomendar outra classe acima da classe real)
+        same_class = False
+        if local_asc and local_asc == meta["ascendancy"].lower():
+            score += 42
+            same_class = True
             reasons.append(f"Mesma Ascendência ({meta['ascendancy']})")
-        elif local_class == meta["className"].lower():
-            score += 20
+        elif local_class and local_class == meta["className"].lower():
+            score += 36
+            same_class = True
             reasons.append(f"Mesma Classe ({meta['className']})")
+        else:
+            reasons.append(f"Outra Classe ({meta['className']})")
 
-        # 2. Tipo de arma / offhand / dual-wield (até 30 pts)
+        # 2. Tipo de arma / offhand / dual-wield (até 26 pts)
         primary_match = bool(weapon_type and weapon_type in meta["weaponTypes"])
         offhand_match = bool(offhand_type and offhand_type in meta["weaponTypes"])
         if primary_match and offhand_match:
-            score += 30
+            score += 26
             if offhand_type == weapon_type:
                 reasons.append(f"Dual-Wield compatível ({weapon_type} + {offhand_type})")
             else:
                 reasons.append(f"Combo de armas compatível ({weapon_type} + {offhand_type})")
         elif primary_match:
-            score += 30
+            score += 26
             reasons.append(f"Arma compatível ({weapon_type})")
         elif offhand_match:
-            score += 20
+            score += 18
             reasons.append(f"Offhand compatível ({offhand_type})")
         elif not weapon_type and not offhand_type:
-            score += 10
+            score += 8
 
-        # 3. Afinidades de dano da arma e offhand (até 20 pts)
+        # 3. Afinidades de dano da arma e offhand (até 16 pts)
         meta_aff = set(meta["affinities"])
         if combined_affinities and meta_aff:
             overlap_aff = combined_affinities & meta_aff
             aff_ratio = len(overlap_aff) / max(1, min(len(combined_affinities), len(meta_aff)))
-            score += round(20 * aff_ratio, 1)
+            score += round(16 * aff_ratio, 1)
             if overlap_aff:
                 reasons.append("Sinergia de dano: " + ", ".join(sorted(overlap_aff)))
 
-        # 4. Skills em comum (até 20 pts)
+        # 4. Skills em comum (até 16 pts)
         meta_core_lower = {s.lower() for s in meta["coreSkills"]}
         matched_skills = all_local_skills & meta_core_lower
         if local_main == meta["mainSkill"].lower():
-            score += 14
+            score += 11
             reasons.append(f"Mesma Skill Principal ({meta['mainSkill']})")
         if matched_skills:
-            score += min(6, len(matched_skills) * 2)
+            score += min(5, len(matched_skills) * 1.5)
 
         match_pct = min(99, max(5, round(score)))
 
@@ -1031,6 +1089,7 @@ def compare_build_with_meta(local_build: dict[str, Any]) -> list[dict[str, Any]]
         comparisons.append(
             {
                 "meta": meta,
+                "sameClass": same_class,
                 "matchPct": match_pct,
                 "reasons": reasons,
                 "currentStageIndex": current_stage_idx,
@@ -1040,7 +1099,11 @@ def compare_build_with_meta(local_build: dict[str, Any]) -> list[dict[str, Any]]
             }
         )
 
-    comparisons.sort(key=lambda c: c["matchPct"], reverse=True)
+    has_same_class = any(c["sameClass"] for c in comparisons)
+    comparisons.sort(
+        key=lambda c: (c["sameClass"] if has_same_class else True, c["matchPct"]),
+        reverse=True,
+    )
     return comparisons
 
 

@@ -826,6 +826,21 @@ class PoB2AssetStore:
         self.load()
         diags: list[dict[str, Any]] = []
         equipped = build.get("equipped") or {}
+        cls_low = (build.get("className") or "").lower()
+        main_low = (build.get("mainSkill") or "").lower()
+        w1 = build.get("primaryWeapon") or {}
+
+        # Detectar importação mista no PoB 2 (ex: Duelista com itens/skills do Shadow não limpos)
+        if cls_low == "duelist" and (w1.get("weaponType") == "Dagger" or main_low in ("viper strike", "pestilent volley", "shroud")):
+            diags.append(
+                {
+                    "severity": "high",
+                    "category": "Importação PoB 2",
+                    "title": "Arquivo salvo como Duelist, mas com itens/skills do Shadow!",
+                    "detail": "No Path of Building 2: clique em 'New' (canto superior esquerdo), vá em Import/Export Build, selecione seu Duelista, marque 'Delete existing items/skills' ao clicar em 'Items and Skills', e aperte Ctrl+S.",
+                    "slot": "Weapon 1",
+                }
+            )
         slots_check = [
             ("Weapon 1", "Arma Principal"),
             ("Weapon 2", "Mão Secundária"),
