@@ -791,6 +791,10 @@
       try {
         const res = await fetch("/api/status");
         const data = await res.json();
+        window.__lastStatusData = data;
+        if (typeof window.updateGameStatusFromData === "function") {
+          window.updateGameStatusFromData(data);
+        }
         const lg = data.liveGame || {};
         const areaTxt = lg.currentArea ? ` • Jogo: ${lg.currentArea}` : "";
         document.getElementById("hudStatusLine").textContent = data.pobDirs.length

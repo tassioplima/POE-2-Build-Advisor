@@ -274,6 +274,11 @@ class PoB2AssetStore:
 
         # 2. Mapeamento temático direto para ícones REAIS do PoE 2 em skills.webp
         thematic_rules: list[tuple[tuple[str, ...], str]] = [
+            (("parry", "deflect", "block"), "Art/2DArt/SkillIcons/passives/EnergyShieldRechargeDeflectNode.png"),
+            (("bloodied", "haemorrhage", "lacerate", "puncture", "bleed", "blood"), "Art/2DArt/SkillIcons/passives/FasterBleeding2.png"),
+            (("charged slash", "lightning", "spark", "shock", "innervate", "voltaic", "galvanic", "storm", "volt"), "Art/2DArt/SkillIcons/passives/lightningint.png"),
+            (("sand scour", "sand"), "Art/2DArt/SkillIcons/passives/DiscipleoftheDjinn/SandDjinnExplosiveTeleport.png"),
+            (("sword slash", "engage", "sword"), "Art/2DArt/SkillIcons/passives/MasterAtArms/MasterAtArmsRedblade1.png"),
             (("viper strike", "deadly ailment", "poison", "plague"), "Art/2DArt/SkillIcons/passives/Poison.png"),
             (("escalating poison", "pestilent", "unbound ailment"), "Art/2DArt/SkillIcons/passives/PathFinder/PathfinderEnemiesMultiplePoisons.png"),
             (("shroud", "volatile shade", "shadow", "stealth"), "Art/2DArt/SkillIcons/passives/Assassin/AssassinIntoTheShadows.png"),
@@ -284,7 +289,6 @@ class PoB2AssetStore:
             (("martial tempo", "attack speed", "tempo"), "Art/2DArt/SkillIcons/passives/attackspeed.png"),
             (("arcane tempo", "cast speed"), "Art/2DArt/SkillIcons/passives/castspeed.png"),
             (("multishot", "scattershot", "fork", "pierce", "acceleration", "barrage"), "Art/2DArt/SkillIcons/passives/projectilespeed.png"),
-            (("lightning", "spark", "shock", "innervate", "voltaic", "galvanic", "storm", "volt"), "Art/2DArt/SkillIcons/passives/lightningint.png"),
             (("fire", "flame", "ash", "ignite", "infernal", "arsonist"), "Art/2DArt/SkillIcons/passives/firedamage.png"),
             (("bow", "arrow"), "Art/2DArt/SkillIcons/passives/BowDamage.png"),
             (("crossbow", "fresh clip"), "Art/2DArt/SkillIcons/passives/CrossbowNotable.png"),
@@ -1017,12 +1021,27 @@ class PoB2AssetStore:
                 }
             )
 
+        # Todas as skills principais do meta enriquecidas com ícones reais (para mostrar na Rotação de Combate)
+        core_skills_enriched: list[dict[str, Any]] = []
+        for sk_name in (top_meta or {}).get("coreSkills", []):
+            sk_info = self.get_gem_info(sk_name, is_support=False)
+            core_skills_enriched.append(
+                {
+                    "name": sk_name,
+                    "color": sk_info["color"],
+                    "gemType": sk_info["gemType"],
+                    "tagString": sk_info["tagString"],
+                    "sprite": sk_info["sprite"],
+                }
+            )
+
         # Skill principal primeiro
         rows.sort(key=lambda r: (not r["isMain"], -len(r["equippedSupports"]), r["activeSkill"]))
         return {
             "rows": rows,
             "capacity": {"str": str_count, "dex": dex_count, "int": int_count},
             "missingCoreSkillsEnriched": missing_core_enriched,
+            "coreSkillsEnriched": core_skills_enriched,
         }
 
 

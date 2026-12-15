@@ -599,6 +599,32 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
 }
 
+.poe2-rot-skill-icon {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  border: 1px solid #8a6c3e;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  font-weight: 800;
+  color: #f7dfb0;
+  background: radial-gradient(circle at 35% 30%, #2a241d, #0f0d0a);
+}
+.poe2-rot-skill-icon.str { background: radial-gradient(circle at 35% 30%, #6b1d1d, #180909); border-color: #b2483c; }
+.poe2-rot-skill-icon.dex { background: radial-gradient(circle at 35% 30%, #1b5c34, #08180e); border-color: #469d63; }
+.poe2-rot-skill-icon.int { background: radial-gradient(circle at 35% 30%, #1d3c72, #081020); border-color: #4c86d4; }
+
+.poe2-rot-skill-tag {
+  display: inline-block;
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: #84b9ff;
+}
+
 /* ===== 5. GAME STATUS INDICATOR PILL ===== */
 .poe2-game-pill {
   display: inline-flex;

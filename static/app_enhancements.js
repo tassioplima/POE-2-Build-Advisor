@@ -505,6 +505,68 @@
     return padFallbacks[stepIdx % padFallbacks.length];
   }
 
+  const SKILL_TOOLTIPS_PT = {
+    "parry": { role: "Bloqueio / Postura", desc: "Defende ataques preparando postura para contra-golpes e Buffs." },
+    "engage": { role: "Aproximação Rápida", desc: "Avança instantaneamente até o inimigo para abrir a rotação." },
+    "charged slash": { role: "Principal • Raio & Área", desc: "Corte frontal que converte 75% do físico em Raio e dispara projéteis elétricos." },
+    "sword slash": { role: "DPS Contínuo • Espada", desc: "Golpe rápido de espada de alto ataque/segundo para finalizar alvos e chefes." },
+    "bloodied blade": { role: "Sangramento & Golpe", desc: "Aplica corte profundo causando Bleeding contínuo no alvo." },
+    "haemorrhage": { role: "Explosão de Bleed", desc: "Amplifica dano de Sangramento em alvos já feridos." },
+    "sand scour": { role: "Controle & Área", desc: "Ataque em leque com areia e impacto físico para enfraquecer grupos." },
+    "viper strike": { role: "Principal • Veneno", desc: "Dash corpo-a-corpo que aplica veneno concentrado no alvo." },
+    "pestilent volley": { role: "Clear • Gas Cloud", desc: "Salta para trás atirando adagas que detonam nuvens tóxicas em alvos envenenados." },
+    "shroud": { role: "Stealth & Ambush", desc: "Entra em furtividade preparando crítico garantido / bônus de emboscada." },
+    "freezing trap": { role: "Armadilha • Freeze", desc: "Congela e desacelera chefes e packs com segurança." },
+    "shrapnel trap": { role: "Armadilha • Burst", desc: "Detona estilhaços físicos causando dano extra e atordoamento." },
+    "herald of thunder": { role: "Aura de Espírito • Raio", desc: "Invoca raios automáticos ao abater inimigos eletrificados." },
+    "herald of plague": { role: "Aura de Espírito • Veneno", desc: "Espalha o veneno para inimigos próximos ao matar um alvo." },
+    "herald of blood": { role: "Aura de Espírito • Sangue", desc: "Faz inimigos sangrando explodirem ao morrer." },
+    "lacerate": { role: "Principal • Bleed", desc: "Corte duplo focado em causar Sangramento agravado." },
+    "puncture": { role: "Boss • Bleed Pesado", desc: "Estocada única de altíssimo Bleeding para derreter chefes." },
+  };
+
+  function findSkillInfoForText(state, meta, text) {
+    const low = String(text || "").toLowerCase();
+    const candidates = [];
+    const rows = (state && state.skillsPanel && state.skillsPanel.rows) || [];
+    rows.forEach((r) => candidates.push({
+      name: r.activeSkill,
+      color: r.color || "dex",
+      sprite: r.sprite || null,
+      tags: r.tagString || r.gemType || "",
+      level: r.level || null,
+    }));
+    const core = (state && state.skillsPanel && state.skillsPanel.coreSkillsEnriched) || [];
+    core.forEach((c) => {
+      if (!candidates.some((x) => x.name.toLowerCase() === c.name.toLowerCase())) {
+        candidates.push({
+          name: c.name,
+          color: c.color || "dex",
+          sprite: c.sprite || null,
+          tags: c.tagString || c.gemType || "",
+          level: null,
+        });
+      }
+    });
+    // Match por nome mais longo contido no texto
+    candidates.sort((a, b) => b.name.length - a.name.length);
+    let matched = candidates.find((c) => c.name && low.includes(c.name.toLowerCase())) || null;
+    const tipKey = Object.keys(SKILL_TOOLTIPS_PT).find((k) => low.includes(k));
+    const tip = tipKey ? SKILL_TOOLTIPS_PT[tipKey] : null;
+    if (!matched && tipKey) {
+      matched = { name: tipKey, color: "str", sprite: null, tags: tip.role, level: null };
+    }
+    return { matched, tip };
+  }
+
+  function renderSkillMiniBadge(info, fallbackLabel) {
+    if (!info) return "";
+    const sp = info.sprite
+      ? `<span class="passive-sprite" style="width:${info.sprite.w}px;height:${info.sprite.h}px;background-position:-${info.sprite.x}px -${info.sprite.y}px;transform:scale(0.6);"></span>`
+      : esc((fallbackLabel || info.name || "?").slice(0, 2).toUpperCase());
+    return `<div class="poe2-rot-skill-icon ${esc(info.color || "dex")}">${sp}</div>`;
+  }
+
   function buildFullKeybindMap(state, meta, mode) {
     const rows = (state && state.skillsPanel && state.skillsPanel.rows) || [];
     const mainSkill = (state && state.build && state.build.mainSkill) || (meta && meta.mainSkill) || "Skill Principal";
@@ -638,13 +700,27 @@
       ? `<div class="poe2-rotation-list">${rotationSteps
           .map(
             (st, idx) => {
-              const bind = inferStepKeybind(`${st.title} ${st.detail}`, idx, meta, activeInputMode);
+              const fullTxt = `${st.title} ${st.detail}`;
+              const bind = inferStepKeybind(fullTxt, idx, meta, activeInputMode);
+              const { matched, tip } = findSkillInfoForText(state, meta, fullTxt);
+              const ttTitle = matched ? matched.name : `Passo ${idx + 1}`;
+              const ttTags = [matched && matched.level ? `Nv. ${matched.level}` : "", matched && matched.tags ? matched.tags : "", tip ? tip.role : ""].filter(Boolean).join(" • ");
+              const ttDesc = (tip && tip.desc) || st.detail || "";
               return `
-          <div class="poe2-rotation-step">
+          <div class="poe2-rotation-step"
+               data-tt-title="${esc(ttTitle)}"
+               data-tt-tags="${esc(ttTags)}"
+               data-tt-desc="${esc(ttDesc)}"
+               data-tt-gain="${esc("Botão sugerido: " + bind)}"
+               onmouseenter="if(typeof triggerSlotTooltip==='function')triggerSlotTooltip(event,this)"
+               onmousemove="if(typeof movePoE2Tooltip==='function')movePoE2Tooltip(event)"
+               onmouseleave="if(typeof hidePoE2Tooltip==='function')hidePoE2Tooltip()">
             <div class="poe2-step-badge">${idx + 1}</div>
+            ${matched ? renderSkillMiniBadge(matched, matched.name) : ""}
             <div class="poe2-step-body">
               ${st.title ? `<span class="poe2-step-title">${esc(st.title)}:</span>` : ""}
               <span>${esc(st.detail || st.title)}</span>
+              ${tip ? `<div><span class="poe2-rot-skill-tag">${esc(matched ? matched.name : "")} • ${esc(tip.role)} — ${esc(tip.desc)}</span></div>` : ""}
             </div>
             <span style="margin-left:auto;flex-shrink:0;" title="${esc(bind)}">${renderInputGlyphHtml(bind, activeInputMode)}</span>
           </div>`;
@@ -659,13 +735,24 @@
     const bindGridHtml = `
       <div class="poe2-bind-grid">
         ${bindMap
-          .map(
-            (b) => `
-          <div class="poe2-bind-chip">
+          .map((b) => {
+            const { matched, tip } = findSkillInfoForText(state, meta, b.action);
+            const ttTags = [matched && matched.tags ? matched.tags : "", tip ? tip.role : ""].filter(Boolean).join(" • ");
+            const ttDesc = (tip && tip.desc) || `Ação recomendada no botão ${b.key}`;
+            return `
+          <div class="poe2-bind-chip"
+               data-tt-title="${esc(b.action)}"
+               data-tt-tags="${esc(ttTags)}"
+               data-tt-desc="${esc(ttDesc)}"
+               data-tt-gain="${esc("Atalho: " + b.key)}"
+               onmouseenter="if(typeof triggerSlotTooltip==='function')triggerSlotTooltip(event,this)"
+               onmousemove="if(typeof movePoE2Tooltip==='function')movePoE2Tooltip(event)"
+               onmouseleave="if(typeof hidePoE2Tooltip==='function')hidePoE2Tooltip()">
+            ${matched ? renderSkillMiniBadge(matched, b.action) : ""}
             <span class="poe2-bind-action" title="${esc(b.action)}">${esc(b.action)}</span>
             <span style="flex-shrink:0;" title="${esc(b.key)}">${renderInputGlyphHtml(b.key, activeInputMode)}</span>
-          </div>`
-          )
+          </div>`;
+          })
           .join("")}
       </div>
       ${
@@ -753,29 +840,13 @@
     lastLiveGame = data.liveGame || {};
     applyLiveGameToPill(lastLiveGame);
   }
+  window.updateGameStatusFromData = updateGameStatusFromData;
 
   function installStatusInterceptor() {
-    if (window.__poe2FetchWrapped || typeof window.fetch !== "function") return;
-    window.__poe2FetchWrapped = true;
-    const origFetch = window.fetch.bind(window);
-    window.fetch = function wrappedFetch(input, init) {
-      const url = typeof input === "string" ? input : (input && input.url) || "";
-      const promise = origFetch(input, init);
-      if (url === "/api/status" || url.endsWith("/api/status") || url.includes("/api/status?")) {
-        promise
-          .then((res) => {
-            if (res && res.ok && typeof res.clone === "function") {
-              res
-                .clone()
-                .json()
-                .then(updateGameStatusFromData)
-                .catch(() => {});
-            }
-          })
-          .catch(() => {});
-      }
-      return promise;
-    };
+    // Leitura direta via window.__lastStatusData e fetch direto sem res.clone() (evita race condition)
+    if (window.__lastStatusData) {
+      updateGameStatusFromData(window.__lastStatusData);
+    }
   }
 
   // ===== SAFE FUNCTION WRAPPERS =====
@@ -839,9 +910,12 @@
       ensureGameStatusPill();
     });
 
-    // Buscar /api/status imediatamente ao carregar (sem atraso) para preencher o pill na hora
-    if (typeof window.fetch === "function") {
-      window.fetch("/api/status").catch(() => {});
+    // Buscar /api/status diretamente (sem res.clone) caso __lastStatusData ainda não exista
+    if (!hasSeenStatusResponse && typeof window.fetch === "function") {
+      window.fetch("/api/status")
+        .then((r) => (r && r.ok ? r.json() : null))
+        .then((d) => { if (d) updateGameStatusFromData(d); })
+        .catch(() => {});
     }
   }
 
