@@ -1153,14 +1153,15 @@ def compare_build_with_meta(local_build: dict[str, Any]) -> list[dict[str, Any]]
             if overlap_aff:
                 reasons.append("Sinergia de dano: " + ", ".join(sorted(overlap_aff)))
 
-        # 4. Skills em comum (até 16 pts)
+        # 4. Skills em comum (peso alto quando o jogador já usa as skills da build!)
         meta_core_lower = {s.lower() for s in meta["coreSkills"]}
         matched_skills = all_local_skills & meta_core_lower
-        if local_main == meta["mainSkill"].lower():
-            score += 11
-            reasons.append(f"Mesma Skill Principal ({meta['mainSkill']})")
+        if local_main in (meta["mainSkill"].lower(), meta["bossSkill"].lower()):
+            score += 14
+            reasons.append(f"Skill Principal compatível ({local_build.get('mainSkill')})")
         if matched_skills:
-            score += min(5, len(matched_skills) * 1.5)
+            score += min(18, len(matched_skills) * 7.5)
+            reasons.append("Skills usadas na build: " + ", ".join(sorted(matched_skills)).title())
 
         match_pct = min(99, max(5, round(score)))
 
