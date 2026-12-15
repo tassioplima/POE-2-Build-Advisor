@@ -143,6 +143,18 @@ class AdvisorHandler(BaseHTTPRequestHandler):
             else:
                 self.send_error(HTTPStatus.NOT_FOUND, "skills.webp não encontrado")
             return
+        if path.startswith("/pob-assets/tree-img/"):
+            ASSET_STORE.load()
+            fname = path[len("/pob-assets/tree-img/") :]
+            if ".." not in fname and re.fullmatch(r"[A-Za-z0-9_.-]+\.(webp|png)", fname) and ASSET_STORE.tree_dir:
+                tree_root = ASSET_STORE.tree_dir.resolve()
+                target = (tree_root / fname).resolve()
+                if target.parent == tree_root and target.exists():
+                    ctype = "image/webp" if fname.endswith(".webp") else "image/png"
+                    self._send_file(target, ctype, cache_seconds=86400)
+                    return
+            self.send_error(HTTPStatus.NOT_FOUND, "Tree asset não encontrado")
+            return
         if path.startswith("/pob-assets/bg/"):
             ASSET_STORE.load()
             slug = path[len("/pob-assets/bg/") :]

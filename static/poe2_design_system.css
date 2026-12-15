@@ -1,0 +1,315 @@
+/* ==========================================================================
+   PATH OF EXILE 2 — OFFICIAL ASSET DESIGN SYSTEM
+   Reuses local PoB 2 / PoE 2 game textures (Headers, Separators, Frames,
+   Orbs, Skill Frames, Passive Tree Star-Maps, Class Portraits)
+   ========================================================================== */
+
+:root {
+  --poe2-frame-gold: #9a7943;
+  --poe2-frame-dark: #2c2114;
+  --poe2-surface-deep: #070605;
+  --poe2-surface-card: #100d0a;
+  --poe2-class-bg: none;
+}
+
+/* Fundo geral com textura celestial sutil do mapa astral da árvore do PoE 2 */
+body {
+  background-color: #050506;
+  background-image:
+    radial-gradient(ellipse at 50% -10%, rgba(160, 120, 58, 0.18) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 110%, rgba(28, 46, 72, 0.16) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(6, 5, 5, 0.92), rgba(5, 5, 6, 0.97)),
+    url('/pob-assets/tree-img/group-background.webp');
+  background-size: auto, auto, cover, 900px auto;
+  background-position: top center, bottom center, center, center top;
+  background-attachment: fixed;
+}
+
+/* ===== 1. TOP HUD BAR & NAVIGATION IN-GAME ===== */
+header.hud-bar {
+  background:
+    linear-gradient(180deg, rgba(28, 22, 16, 0.96) 0%, rgba(10, 8, 7, 0.98) 100%);
+  border-bottom: 2px solid #7c5e31;
+  box-shadow:
+    0 8px 30px rgba(0, 0, 0, 0.92),
+    inset 0 -1px 0 rgba(232, 194, 122, 0.25);
+  position: sticky;
+}
+header.hud-bar::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  transform: translateX(-50%);
+  width: 364px;
+  max-width: 90vw;
+  height: 12px;
+  background: url('/pob-assets/ui/itemsseparatorrare.png') center / contain no-repeat;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.hud-crest {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border: none !important;
+  background:
+    var(--poe2-class-bg) center / cover no-repeat,
+    radial-gradient(circle at 35% 30%, #3a2b18, #0d0a07) !important;
+  box-shadow: 0 0 16px rgba(212, 166, 87, 0.32), inset 0 0 12px rgba(0, 0, 0, 0.88);
+  text-shadow: 0 2px 6px #000, 0 0 8px #000;
+}
+.hud-crest::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  background: url('/pob-assets/ui/small_ring.png') center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* Orbs de Vida / ES / Mana com moldura real small_ring.png */
+.poe2-orb {
+  position: relative;
+  border-color: transparent !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.85) !important;
+}
+.poe2-orb::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  background: url('/pob-assets/ui/small_ring.png') center / 100% 100% no-repeat;
+  pointer-events: none;
+  z-index: 4;
+}
+
+nav.hud-nav {
+  background: linear-gradient(180deg, #0d0a08 0%, #070504 100%);
+  border: 1px solid #594326;
+  box-shadow: inset 0 1px 6px rgba(0, 0, 0, 0.85);
+}
+.nav-btn.active {
+  background:
+    linear-gradient(180deg, rgba(212, 166, 87, 0.16) 0%, rgba(30, 22, 14, 0.92) 100%);
+  border-color: #d4a657;
+  box-shadow:
+    inset 0 0 12px rgba(212, 166, 87, 0.18),
+    0 0 12px rgba(212, 166, 87, 0.2);
+}
+
+/* ===== 2. CARDS, PAINÉIS E SEPARADORES OFICIAIS POE 2 ===== */
+.card,
+.modal-box,
+.poe2-panel {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(24, 19, 14, 0.95) 0%, rgba(10, 8, 7, 0.98) 100%);
+  border: 1px solid #6b522e;
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 15, 10, 0.95),
+    inset 0 0 28px rgba(0, 0, 0, 0.85),
+    0 10px 28px rgba(0, 0, 0, 0.68);
+  border-radius: 5px;
+}
+
+.card h2 {
+  position: relative;
+  padding-bottom: 13px;
+  margin-bottom: 12px;
+  border-bottom: none;
+  color: #f3d79b;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+.card h2::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 10px;
+  background:
+    url('/pob-assets/ui/itemsseparatorrare.png') center / 340px 10px no-repeat,
+    linear-gradient(90deg, transparent, rgba(168, 130, 68, 0.45), transparent) left center / 100% 1px no-repeat;
+  opacity: 0.9;
+}
+
+.poe2-sep {
+  height: 12px;
+  width: 100%;
+  margin: 8px 0;
+  background: url('/pob-assets/ui/itemsseparatorrare.png') center / contain no-repeat;
+  opacity: 0.92;
+}
+.poe2-sep.unique { background-image: url('/pob-assets/ui/itemsseparatorunique.png'); }
+.poe2-sep.magic  { background-image: url('/pob-assets/ui/itemsseparatormagic.png'); }
+.poe2-sep.gem    { background-image: url('/pob-assets/ui/itemsseparatorgem.png'); }
+.poe2-sep.normal { background-image: url('/pob-assets/ui/itemsseparatorwhite.png'); }
+
+/* ===== 3. INVENTÁRIO / PAPERDOLL COM ARTE DA CLASSE + SLOTS IN-GAME ===== */
+.paperdoll {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #755930;
+  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.95);
+  background: #090807;
+}
+.paperdoll::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 50% 42%, rgba(25, 19, 13, 0.38) 0%, rgba(6, 5, 5, 0.92) 78%),
+    var(--poe2-class-bg);
+  background-size: cover, cover;
+  background-position: center, center 22%;
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: 0;
+}
+.paperdoll > .slot-box {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(18, 14, 11, 0.9) 0%, rgba(8, 7, 6, 0.94) 100%);
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.9);
+}
+.slot-box.rare {
+  border-color: #b79c44;
+  box-shadow: inset 0 0 16px rgba(255, 240, 120, 0.14), 0 0 10px rgba(183, 156, 68, 0.12);
+}
+.slot-box.unique {
+  border-color: #c26a2b;
+  box-shadow: inset 0 0 16px rgba(210, 105, 35, 0.22), 0 0 10px rgba(194, 106, 43, 0.18);
+}
+.slot-box.magic {
+  border-color: #5b68d6;
+  box-shadow: inset 0 0 16px rgba(120, 132, 255, 0.18);
+}
+
+/* ===== 4. MOLDURAS REAIS NAS SKILLS (skillpanelskilliconframe.png) ===== */
+.poe2-skill-icon,
+.poe2-rot-skill-icon {
+  position: relative;
+  border-color: #6b522c;
+}
+.poe2-skill-icon::after,
+.poe2-rot-skill-icon::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  background: url('/pob-assets/ui/skillpanelskilliconframe.png') center / 100% 100% no-repeat;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.poe2-gem-orb {
+  position: relative;
+}
+.poe2-gem-orb::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  background: url('/pob-assets/ui/small_ring.png') center / 100% 100% no-repeat;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0.78;
+}
+
+/* ===== 5. TOOLTIP OFICIAL 3-SLICE DO PATH OF EXILE 2 ===== */
+#poe2Tooltip {
+  padding: 0 0 10px 0 !important;
+  border: 1px solid #6b522c !important;
+  background:
+    linear-gradient(180deg, rgba(16, 13, 10, 0.98) 0%, rgba(6, 5, 5, 0.99) 100%) !important;
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.96),
+    inset 0 0 22px rgba(0, 0, 0, 0.9) !important;
+  overflow: hidden;
+  border-radius: 3px !important;
+}
+
+.tt-header-frame {
+  display: grid;
+  grid-template-columns: 32px 1fr 32px;
+  align-items: center;
+  min-height: 44px;
+  width: 100%;
+  margin-bottom: 6px;
+}
+.tt-header-frame .tt-hd-l,
+.tt-header-frame .tt-hd-c,
+.tt-header-frame .tt-hd-r {
+  height: 100%;
+  min-height: 44px;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+.tt-header-frame .tt-hd-c {
+  background-repeat: repeat-x;
+  background-size: auto 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 4px;
+  text-align: center;
+}
+
+/* Rarity & Type 3-slice textures */
+.tt-header-frame.rare .tt-hd-l   { background-image: url('/pob-assets/ui/itemsheaderrareleft.png'); }
+.tt-header-frame.rare .tt-hd-c   { background-image: url('/pob-assets/ui/itemsheaderraremiddle.png'); color: var(--rare); }
+.tt-header-frame.rare .tt-hd-r   { background-image: url('/pob-assets/ui/itemsheaderrareright.png'); }
+
+.tt-header-frame.unique .tt-hd-l { background-image: url('/pob-assets/ui/itemsheaderuniqueleft.png'); }
+.tt-header-frame.unique .tt-hd-c { background-image: url('/pob-assets/ui/itemsheaderuniquemiddle.png'); color: #ff8c3a; }
+.tt-header-frame.unique .tt-hd-r { background-image: url('/pob-assets/ui/itemsheaderuniqueright.png'); }
+
+.tt-header-frame.magic .tt-hd-l  { background-image: url('/pob-assets/ui/itemsheadermagicleft.png'); }
+.tt-header-frame.magic .tt-hd-c  { background-image: url('/pob-assets/ui/itemsheadermagicmiddle.png'); color: var(--magic); }
+.tt-header-frame.magic .tt-hd-r  { background-image: url('/pob-assets/ui/itemsheadermagicright.png'); }
+
+.tt-header-frame.normal .tt-hd-l { background-image: url('/pob-assets/ui/itemsheaderwhiteleft.png'); }
+.tt-header-frame.normal .tt-hd-c { background-image: url('/pob-assets/ui/itemsheaderwhitemiddle.png'); color: #e8e0d4; }
+.tt-header-frame.normal .tt-hd-r { background-image: url('/pob-assets/ui/itemsheaderwhiteright.png'); }
+
+.tt-header-frame.gem .tt-hd-l    { background-image: url('/pob-assets/ui/itemsheadergemleft.png'); }
+.tt-header-frame.gem .tt-hd-c    { background-image: url('/pob-assets/ui/itemsheadergemmiddle.png'); color: #9ee7df; }
+.tt-header-frame.gem .tt-hd-r    { background-image: url('/pob-assets/ui/itemsheadergemright.png'); }
+
+.tt-header-frame.notable .tt-hd-l { background-image: url('/pob-assets/ui/notablepassiveheaderleft.png'); }
+.tt-header-frame.notable .tt-hd-c { background-image: url('/pob-assets/ui/notablepassiveheadermiddle.png'); color: #f6dc9b; }
+.tt-header-frame.notable .tt-hd-r { background-image: url('/pob-assets/ui/notablepassiveheaderright.png'); }
+
+.tt-header-title-text {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-shadow: 0 1px 4px #000, 0 0 8px #000;
+}
+.tt-body-pad {
+  padding: 2px 13px 0 13px;
+}
+
+#poe2Tooltip .tt-affix-row {
+  padding: 4px 6px !important;
+  background: linear-gradient(90deg, transparent, rgba(34, 28, 22, 0.55), transparent);
+}
+#poe2Tooltip .tt-specs {
+  border-bottom: none !important;
+  padding-bottom: 2px !important;
+  margin-bottom: 2px !important;
+}
+
+/* ===== 6. ÁRVORE DE PASSIVAS & CONSTELAÇÕES ===== */
+.minitree-canvas-wrap {
+  border: 2px solid #7c5e31 !important;
+  box-shadow:
+    inset 0 0 42px rgba(0, 0, 0, 0.94),
+    0 10px 30px rgba(0, 0, 0, 0.85) !important;
+  background-color: #060607 !important;
+}
+
+.passive-icon-ring {
+  position: relative;
+  border-color: #a88240 !important;
+}

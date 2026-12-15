@@ -504,6 +504,7 @@
     }
   </style>
   <link rel="stylesheet" href="/static/app_enhancements.css" />
+  <link rel="stylesheet" href="/static/poe2_design_system.css" />
 </head>
 <body>
   <!-- TOP HUD ESTILO PATH OF EXILE 2 -->
@@ -857,12 +858,24 @@
     function showPoE2Tooltip(evt, title, tags, desc, gainText, imgUrl = "") {
       activeHoverSlot = null;
       const tt = document.getElementById("poe2Tooltip");
+      const lowTags = String(tags || "").toLowerCase();
+      const hdrKind = (lowTags.includes("notable") || lowTags.includes("keystone") || lowTags.includes("passiva")) ? "notable" : "gem";
+      const sepKind = hdrKind === "gem" ? "gem" : "";
       tt.innerHTML = `
-        ${imgUrl ? `<div style="text-align:center;margin-bottom:6px;"><img src="${escapeHtml(imgUrl)}" style="max-height:76px;max-width:110px;object-fit:contain;filter:drop-shadow(0 4px 10px #000);" onerror="this.parentElement.style.display='none'" /></div>` : ""}
-        <div class="tt-title">${escapeHtml(title)}</div>
-        ${tags ? `<div class="tt-tags">${escapeHtml(tags)}</div>` : ""}
-        ${desc ? `<div class="tt-mod">${desc}</div>` : ""}
-        ${gainText ? `<div class="tt-gain">${escapeHtml(gainText)}</div>` : ""}
+        <div class="tt-header-frame ${hdrKind}">
+          <div class="tt-hd-l"></div>
+          <div class="tt-hd-c">
+            <div class="tt-header-title-text">${escapeHtml(title)}</div>
+          </div>
+          <div class="tt-hd-r"></div>
+        </div>
+        <div class="tt-body-pad">
+          ${imgUrl ? `<div style="text-align:center;margin-bottom:6px;"><img src="${escapeHtml(imgUrl)}" style="max-height:72px;max-width:104px;object-fit:contain;filter:drop-shadow(0 4px 10px #000);" onerror="this.parentElement.style.display='none'" /></div>` : ""}
+          ${tags ? `<div class="tt-tags">${escapeHtml(tags)}</div>` : ""}
+          ${(tags && desc) ? `<div class="poe2-sep ${sepKind}"></div>` : ""}
+          ${desc ? `<div class="tt-mod">${desc}</div>` : ""}
+          ${gainText ? `<div class="poe2-sep ${sepKind}"></div><div class="tt-gain">${escapeHtml(gainText)}</div>` : ""}
+        </div>
       `;
       tt.style.display = "block";
       movePoE2Tooltip(evt);
@@ -874,9 +887,16 @@
       const it = appState.build && appState.build.equipped ? appState.build.equipped[slotKey] : null;
       if (!it) {
         tt.innerHTML = `
-          <div class="tt-title">${escapeHtml(slMeta.label)} (Vazio)</div>
-          <div class="tt-tags">Nenhum item equipado neste slot</div>
-          <div class="tt-mod">Equipe qualquer item mágico ou raro no jogo para ganhar Vida, Resistências ou DPS.</div>
+          <div class="tt-header-frame normal">
+            <div class="tt-hd-l"></div>
+            <div class="tt-hd-c"><div class="tt-header-title-text">${escapeHtml(slMeta.label)} (Vazio)</div></div>
+            <div class="tt-hd-r"></div>
+          </div>
+          <div class="tt-body-pad">
+            <div class="tt-tags">Nenhum item equipado neste slot</div>
+            <div class="poe2-sep normal"></div>
+            <div class="tt-mod">Equipe qualquer item mágico ou raro no jogo para ganhar Vida, Resistências ou DPS.</div>
+          </div>
         `;
         tt.style.display = "block";
         movePoE2Tooltip(evt);
@@ -884,9 +904,9 @@
       }
 
       const rar = (it.rarity || "Normal").toLowerCase();
-      const rarCls = ["rare", "magic", "unique"].includes(rar) ? rar : "";
+      const rarCls = ["rare", "magic", "unique"].includes(rar) ? rar : "normal";
       const inspectOn = isInspectModeActive();
-      const title = `${it.name}${it.base && it.base !== it.name ? "<br><span style='font-size:12px;opacity:.9;'>" + escapeHtml(it.base) + "</span>" : ""}`;
+      const titleHtml = `${escapeHtml(it.name)}${it.base && it.base !== it.name ? "<div style='font-size:11.5px;opacity:.92;font-weight:600;'>" + escapeHtml(it.base) + "</div>" : ""}`;
 
       // Specs técnicas (iLvl, LevelReq, Arma / Defesas)
       const specLines = [];
@@ -931,7 +951,7 @@
             </div>`;
         };
         modsBlock = `
-          ${imps.length ? `<div style="margin-bottom:6px;">${imps.map(renderRow).join("")}</div>` : ""}
+          ${imps.length ? `<div style="margin-bottom:4px;">${imps.map(renderRow).join("")}</div><div class="poe2-sep ${rarCls}"></div>` : ""}
           ${exps.length ? exps.map(renderRow).join("") : `<div class="tt-mod">Sem modificadores explícitos</div>`}
         `;
       } else {
@@ -943,12 +963,19 @@
         : "";
 
       tt.innerHTML = `
-        ${artUrl ? `<div style="text-align:center;margin-bottom:6px;"><img src="${escapeHtml(artUrl)}" style="max-height:76px;max-width:110px;object-fit:contain;filter:drop-shadow(0 4px 10px #000);" onerror="this.parentElement.style.display='none'" /></div>` : ""}
-        <div class="tt-title ${rarCls}">${title}</div>
-        <div class="tt-specs">${specLines.join("<br>")}</div>
-        ${modsBlock}
-        ${dpsLine ? `<div class="tt-gain">${escapeHtml(dpsLine)}</div>` : ""}
-        <div class="tt-alt-hint">${inspectOn ? "Modo [ALT] Inspecionar ativo (Prefixos / Sufixos / iLvl)" : "Segure [ALT] para ver Prefixos, Sufixos, Implícitos e iLvl"}</div>
+        <div class="tt-header-frame ${rarCls}">
+          <div class="tt-hd-l"></div>
+          <div class="tt-hd-c"><div class="tt-header-title-text">${titleHtml}</div></div>
+          <div class="tt-hd-r"></div>
+        </div>
+        <div class="tt-body-pad">
+          ${artUrl ? `<div style="text-align:center;margin-bottom:6px;"><img src="${escapeHtml(artUrl)}" style="max-height:72px;max-width:104px;object-fit:contain;filter:drop-shadow(0 4px 10px #000);" onerror="this.parentElement.style.display='none'" /></div>` : ""}
+          <div class="tt-specs">${specLines.join("<br>")}</div>
+          <div class="poe2-sep ${rarCls}"></div>
+          ${modsBlock}
+          ${dpsLine ? `<div class="poe2-sep ${rarCls}"></div><div class="tt-gain">${escapeHtml(dpsLine)}</div>` : ""}
+          <div class="tt-alt-hint">${inspectOn ? "Modo [ALT] Inspecionar ativo (Prefixos / Sufixos / Tiers reais)" : "Segure [ALT] para ver Prefixos, Sufixos, Tiers reais e iLvl"}</div>
+        </div>
       `;
       tt.style.display = "block";
       movePoE2Tooltip(evt);
@@ -1150,8 +1177,11 @@
         <span class="mini-orb-stat" style="color:var(--gold);">Res ${s.fireRes}/${s.coldRes}/${s.lightRes}%</span>
       `;
       const treeWrap = document.getElementById("treeCanvasWrap");
+      if (clsSlug) {
+        document.documentElement.style.setProperty("--poe2-class-bg", `url('/pob-assets/bg/${clsSlug}.webp')`);
+      }
       if (treeWrap && clsSlug) {
-        treeWrap.style.backgroundImage = `url('/pob-assets/bg/${clsSlug}.webp')`;
+        treeWrap.style.backgroundImage = `url('/pob-assets/bg/${clsSlug}.webp'), url('/pob-assets/tree-img/group-background.webp')`;
       }
       updateHudDpsPill();
     }
