@@ -798,7 +798,7 @@
   }
 
   // ===== 5. GAME STATUS INDICATOR PILL (/api/status) =====
-  function ensureGameStatusPill() {
+  function getOrCreateGameStatusPill() {
     const hudRight = document.querySelector("header.hud-bar .hud-right");
     if (!hudRight) return null;
 
@@ -811,14 +811,19 @@
       pill.innerHTML = `<span class="poe2-status-dot"></span><span class="poe2-status-text">Verificando PoE 2...</span>`;
       hudRight.insertBefore(pill, hudRight.firstChild);
     }
-    if (lastLiveGame) {
+    return pill;
+  }
+
+  function ensureGameStatusPill() {
+    const pill = getOrCreateGameStatusPill();
+    if (pill && lastLiveGame) {
       applyLiveGameToPill(lastLiveGame);
     }
     return pill;
   }
 
   function applyLiveGameToPill(lg) {
-    const pill = ensureGameStatusPill();
+    const pill = getOrCreateGameStatusPill();
     if (!pill) return;
     const running = Boolean(lg && lg.gameRunning);
     pill.classList.toggle("is-running", running);
