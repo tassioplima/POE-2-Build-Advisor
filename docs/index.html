@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PoE 2 Build Advisor — Interactive HUD, Skill Tree & DPS Optimizer</title>
+  <meta name="description" content="HUD local estilo Path of Exile 2 com Simulador Antes/Depois, Árvore de Passivas interativa, Inspeção [ALT] com Tiers reais, Analisador Ctrl+C e Meta Diário." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #060505;
+      --panel: #110d0a;
+      --panel-2: #18130e;
+      --border: #6b522e;
+      --border-soft: #3f301c;
+      --gold: #dfc083;
+      --gold-bright: #f7dfb0;
+      --text: #e8dfd0;
+      --muted: #a39580;
+      --green: #4de39c;
+      --blue: #7ab3f5;
+      --purple: #c29dff;
+      --rare: #ffff77;
+      --magic: #8888ff;
+      --unique: #af6025;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(ellipse at 50% -10%, rgba(180, 134, 62, 0.22) 0%, transparent 55%),
+        radial-gradient(ellipse at 85% 95%, rgba(30, 62, 95, 0.18) 0%, transparent 55%),
+        #060505;
+      color: var(--text);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, .serif {
+      font-family: 'Cinzel', Georgia, serif;
+      letter-spacing: 0.6px;
+    }
+    a { color: var(--gold-bright); }
+    code, pre { font-family: Consolas, 'Courier New', monospace; }
+
+    /* Top Nav */
+    header.topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(11, 9, 8, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 2px solid #6b522e;
+      box-shadow: 0 6px 26px rgba(0,0,0,0.85);
+      padding: 10px 22px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px; text-decoration: none;
+    }
+    .brand-crest {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 2px solid #d4a657;
+      background: radial-gradient(circle at 35% 30%, #44311a, #0e0a07);
+      display: grid; place-items: center;
+      font-family: 'Cinzel', serif; font-weight: 800; font-size: 11.5px; color: var(--gold-bright);
+      box-shadow: 0 0 12px rgba(212,166,87,0.3);
+    }
+    .brand-title { font-family: 'Cinzel', serif; font-weight: 800; font-size: 15px; color: var(--gold-bright); }
+    .nav-links { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 13px; }
+    .nav-links a { text-decoration: none; color: #cfc2ad; font-weight: 600; }
+    .nav-links a:hover { color: var(--gold-bright); }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 8px 15px; border-radius: 5px; font-size: 13px; font-weight: 700;
+      text-decoration: none; cursor: pointer;
+      border: 1px solid #6b522e;
+      background: linear-gradient(180deg, #241c13 0%, #130e0a 100%);
+      color: var(--gold-bright);
+      transition: all .15s ease;
+    }
+    .btn:hover { border-color: #f3d28f; transform: translateY(-1px); }
+    .btn.primary {
+      background: linear-gradient(180deg, #cf9f4b 0%, #815b1e 100%);
+      border-color: #f4d694; color: #0e0904;
+      box-shadow: 0 0 18px rgba(212,166,87,0.28);
+    }
+    .btn.green {
+      background: linear-gradient(180deg, #1b5c3b 0%, #0e3320 100%);
+      border-color: var(--green); color: #8dffcb;
+    }
+
+    main { max-width: 1220px; margin: 0 auto; padding: 28px 20px 64px; }
+
+    /* Hero */
+    .hero {
+      text-align: center; padding: 34px 20px 30px;
+      background: linear-gradient(180deg, rgba(28, 21, 15, 0.88) 0%, rgba(10, 8, 7, 0.96) 100%);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: inset 0 0 38px rgba(0,0,0,0.88), 0 16px 40px rgba(0,0,0,0.75);
+      margin-bottom: 24px;
+    }
+    .hero h1 {
+      margin: 10px 0 10px;
+      font-size: clamp(24px, 4vw, 40px);
+      color: var(--gold-bright);
+      text-shadow: 0 3px 12px rgba(0,0,0,0.95);
+    }
+    .hero p {
+      max-width: 780px; margin: 0 auto 18px;
+      font-size: 15.5px; color: #d7ccb8;
+    }
+    .badge-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      background: rgba(212,166,87,0.14); color: var(--gold); border: 1px solid rgba(212,166,87,0.38);
+    }
+    .pill.green { background: rgba(77,227,156,0.14); color: var(--green); border-color: rgba(77,227,156,0.45); }
+    .pill.blue { background: rgba(122,179,245,0.14); color: var(--blue); border-color: rgba(122,179,245,0.45); }
+    .pill.purple { background: rgba(194,157,255,0.14); color: var(--purple); border-color: rgba(194,157,255,0.45); }
+    .hero-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+
+    /* Cards & Grids */
+    .section-title {
+      font-size: 20px; color: var(--gold-bright); margin: 30px 0 12px;
+      text-transform: uppercase; border-bottom: 1px solid #453520; padding-bottom: 7px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(24, 19, 14, 0.94) 0%, rgba(10, 8, 7, 0.98) 100%);
+      border: 1px solid var(--border);
+      border-radius: 6px; padding: 16px;
+      box-shadow: inset 0 0 24px rgba(0,0,0,0.82), 0 8px 24px rgba(0,0,0,0.6);
+      min-width: 0; overflow-wrap: break-word;
+    }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 920px) { .grid-3, .grid-2 { grid-template-columns: minmax(0, 1fr); } }
+
+    .feat-card h3 { margin: 0 0 6px; font-size: 14.5px; color: var(--gold-bright); }
+    .feat-card p { margin: 0; font-size: 13px; color: #c9bca7; }
+
+    /* Interactive Demo */
+    .demo-bar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      margin-bottom: 14px;
+    }
+    .preset-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .preset-btn {
+      padding: 6px 12px; border-radius: 4px; font-size: 12px; font-weight: 700; cursor: pointer;
+      background: #120e0b; border: 1px solid #4c3b24; color: #bfb29c;
+      font-family: 'Cinzel', serif;
+    }
+    .preset-btn.active {
+      background: linear-gradient(180deg, #3a2b19 0%, #1c140d 100%);
+      border-color: #d4a657; color: var(--gold-bright);
+    }
+
+    .sim-hero { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin-bottom: 12px; }
+    @media (max-width: 640px) { .sim-hero { grid-template-columns: 1fr; text-align: center; } }
+    .sim-box { background: #0a0807; border: 1px solid #453521; border-radius: 6px; padding: 11px 14px; }
+    .sim-box.after { border-color: var(--green); background: linear-gradient(135deg, rgba(77,227,156,0.12), #0a0807); }
+    .sim-box .tag { font-size: 10px; text-transform: uppercase; color: var(--muted); }
+    .sim-box .big { font-size: 24px; font-weight: 800; }
+    .sim-box.after .big { color: var(--green); }
+
+    .toggle-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 8px; }
+    .toggle-tile {
+      display: flex; flex-direction: column; gap: 7px; padding: 9px 11px;
+      border-radius: 5px; background: #0e0b09; border: 1px solid #3c2e1c; cursor: pointer;
+      transition: all .15s;
+    }
+    .toggle-tile:hover { border-color: #d4a657; }
+    .toggle-tile.on { border-color: var(--green); background: rgba(25, 85, 58, 0.22); }
+    .toggle-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .toggle-status { font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid #4a3a24; color: #b5a791; }
+    .toggle-tile.on .toggle-status { background: #164e34; color: #8dffcb; border-color: var(--green); }
+
+    .rot-step {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      padding: 8px 10px; border-radius: 5px; background: #0d0a08; border: 1px solid #3b2d1c;
+      margin-bottom: 7px; font-size: 12.5px;
+    }
+    .rot-num {
+      width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0;
+      background: linear-gradient(180deg, #f3d58e, #b58534); color: #120c05; font-weight: 800; font-size: 11px;
+    }
+    .key-badge {
+      padding: 2px 8px; border-radius: 4px; font-family: Consolas, monospace; font-size: 11px; font-weight: 800;
+      background: #172a3d; border: 1px solid #5aa9ff; color: #bfe0ff; white-space: nowrap;
+    }
+    .key-badge.kbm { background: #261d13; border-color: #b78d48; color: #f7dfb0; }
+
+    /* Inspect ALT Showcase Card */
+    .inspect-card {
+      background: #080706; border: 1px solid #7d6237; border-radius: 5px; overflow: hidden;
+    }
+    .inspect-hdr {
+      background: linear-gradient(90deg, #171f3b, #232d5e, #171f3b);
+      padding: 8px 12px; text-align: center; font-family: 'Cinzel', serif;
+      font-weight: 700; color: var(--magic); border-bottom: 1px solid #43529c;
+    }
+    .inspect-body { padding: 10px 13px; font-size: 12.5px; }
+    .affix-row {
+      display: grid; grid-template-columns: 72px 1fr auto; gap: 8px; align-items: center;
+      padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .affix-badge {
+      font-size: 10px; font-weight: 800; text-transform: uppercase; text-align: center;
+      padding: 2px 6px; border-radius: 3px;
+    }
+    .affix-badge.pref { background: rgba(90,169,255,0.16); color: #8ec5ff; border: 1px solid rgba(90,169,255,0.4); }
+    .affix-badge.suf  { background: rgba(194,157,255,0.16); color: #d1b3ff; border: 1px solid rgba(194,157,255,0.4); }
+    .affix-badge.imp  { background: rgba(212,166,87,0.18); color: #f4d694; border: 1px solid rgba(212,166,87,0.45); }
+
+    /* Online Ctrl+C Weapon Analyzer */
+    textarea {
+      width: 100%; min-height: 135px; background: #080706; color: var(--text);
+      border: 1px solid #594326; border-radius: 5px; padding: 10px; font-size: 12.5px;
+      resize: vertical;
+    }
+    pre.codebox {
+      background: #080706; border: 1px solid #453520; border-radius: 5px;
+      padding: 12px 14px; overflow-x: auto; font-size: 12.5px; color: #f1dfb7; margin: 8px 0;
+    }
+    footer {
+      border-top: 1px solid #3c2f1f; text-align: center; padding: 24px 16px;
+      color: var(--muted); font-size: 12.5px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top">
+      <div class="brand-crest">PoE2</div>
+      <span class="brand-title">PoE 2 Build Advisor</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#demo">Demo Interativa</a>
+      <a href="#analyzer">Analisador Ctrl+C</a>
+      <a href="#features">Recursos PC</a>
+      <a href="#install">Instalar</a>
+      <a class="btn primary" href="https://github.com/tassioplima/POE-2-Build-Advisor" target="_blank">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Path of Exile 2 (1.0 Ready)</span>
+        <span class="pill green">100% Seguro (GGG ToS Safe)</span>
+        <span class="pill blue">10 Classes • 26 Ascendências</span>
+        <span class="pill purple">Controle Steam (L3/L4/L5/R4/R5) + KBM</span>
+      </div>
+      <h1>PoE 2 Build Advisor — HUD &amp; DPS Optimizer</h1>
+      <p>
+        Software local estilo in-game que lê sua build atual do <strong>Path of Building 2</strong>, reutiliza os assets reais do jogo
+        (<strong>5.422 passivas</strong>, <strong>2.040 tiers do ModItem.lua</strong>, <strong>742+ ícones DDS 64x64</strong>),
+        verifica o <strong>meta diário da comunidade</strong> e calcula gemas, passivas e atalhos para máximo DPS.
+      </p>
+      <div class="hero-actions">
+        <a class="btn primary" href="https://github.com/tassioplima/POE-2-Build-Advisor/archive/refs/heads/main.zip">⬇ Baixar ZIP (Windows)</a>
+        <a class="btn" href="https://github.com/tassioplima/POE-2-Build-Advisor" target="_blank">Ver Código no GitHub ↗</a>
+        <a class="btn green" href="#analyzer">Testar Analisador Ctrl+C Online ↓</a>
+      </div>
+    </section>
+
+    <!-- DEMO INTERATIVA -->
+    <h2 class="section-title" id="demo">
+      <span>Preview Interativo do Simulador &amp; Rotação</span>
+      <div class="preset-tabs">
+        <button class="preset-btn active" onclick="selectPreset('druid', this)">Druida (Shaman)</button>
+        <button class="preset-btn" onclick="selectPreset('duelist', this)">Duelista (Espada &amp; Raio)</button>
+        <button class="preset-btn" onclick="selectPreset('shadow', this)">Shadow (Poison Dagger)</button>
+      </div>
+    </h2>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="demo-bar">
+          <strong class="serif" style="color:var(--gold-bright);" id="demoBuildName">Volcano / Lightning Bolt Shaman Druid</strong>
+          <span class="pill green" id="demoMatchBadge">91% Match Meta</span>
+        </div>
+        <div class="sim-hero">
+          <div class="sim-box">
+            <div class="tag">Antes (Atual)</div>
+            <div class="big" id="demoDpsBefore">0 DPS</div>
+          </div>
+          <div style="text-align:center; font-weight:800; color:var(--green);" id="demoGainPct">➜ +0%</div>
+          <div class="sim-box after">
+            <div class="tag">Depois (Com Melhorias)</div>
+            <div class="big" id="demoDpsAfter">0 DPS</div>
+          </div>
+        </div>
+        <p style="font-size:12px; color:var(--muted); margin:0 0 10px;">
+          Respeita o limite real do início da campanha (<strong>2 encaixes liberados</strong> por skill) e a regra de <strong>1 gema única por personagem</strong>:
+        </p>
+        <div class="toggle-list" id="demoToggles"></div>
+      </div>
+
+      <div class="card">
+        <div class="demo-bar">
+          <strong class="serif" style="color:var(--gold-bright);">Rotação de Combate &amp; Botões</strong>
+          <div class="preset-tabs">
+            <button class="preset-btn active" id="btnModePad" onclick="setDemoInput('controller')">🎮 Controle Steam</button>
+            <button class="preset-btn" id="btnModeKbm" onclick="setDemoInput('kbm')">⌨ Teclado &amp; Mouse</button>
+          </div>
+        </div>
+        <div id="demoRotation"></div>
+
+        <div style="margin-top:14px;">
+          <div style="font-size:12px; font-weight:700; color:var(--gold); margin-bottom:6px; text-transform:uppercase;">
+            Exemplo real da Inspeção [ALT] (Tiers do ModItem.lua):
+          </div>
+          <div class="inspect-card">
+            <div class="inspect-hdr">HEAVY BROADSWORD OF SUCCESS (iLvl 7)</div>
+            <div class="inspect-body">
+              <div class="affix-row">
+                <span class="affix-badge imp">Implícito</span>
+                <span style="color:#f4d694;">Concede Habilidade: Aparar (Parry)</span>
+                <span class="pill" style="font-size:10px;">Base</span>
+              </div>
+              <div class="affix-row">
+                <span class="affix-badge pref">Prefixo</span>
+                <span style="color:#84b9ff;">41% increased Physical Damage <small style="color:#9ab0ca;">(40-49)%</small></span>
+                <span style="font-size:11px; color:var(--muted);">"Heavy" • T8</span>
+              </div>
+              <div class="affix-row" style="border-bottom:none;">
+                <span class="affix-badge suf">Sufixo</span>
+                <span style="color:#84b9ff;">Gain 4 Life per enemy killed <small style="color:#9ab0ca;">(4-6)</small></span>
+                <span style="font-size:11px; color:var(--muted);">"of Success" • T8</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALISADOR CTRL+C ONLINE -->
+    <h2 class="section-title" id="analyzer">
+      <span>Analisador Instantâneo de Arma (Ctrl+C direto do PoE 2 — Online)</span>
+      <button class="btn" onclick="loadSampleCtrlC()">Carregar Arma Exemplo</button>
+    </h2>
+    <div class="grid-2">
+      <div class="card">
+        <p style="margin-top:0; font-size:13px; color:var(--muted);">
+          No Path of Exile 2, passe o mouse sobre qualquer arma e aperte <strong>Ctrl+C</strong>. Cole o texto aqui embaixo para calcular pDPS, eDPS, Total DPS e ver as recomendações direto no navegador:
+        </p>
+        <textarea id="webItemInput" placeholder="Item Class: One Hand Swords&#10;Rarity: Magic&#10;Heavy Broadsword of Success&#10;Physical Damage: 13-17&#10;Critical Hit Chance: 5.00%&#10;Attacks per Second: 1.50&#10;..."></textarea>
+        <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn primary" onclick="analyzeWebWeapon()">Calcular DPS &amp; Recomendar Skills</button>
+          <button class="btn" onclick="document.getElementById('webItemInput').value=''; document.getElementById('webItemOut').innerHTML='';">Limpar</button>
+        </div>
+      </div>
+      <div class="card" id="webItemOut">
+        <div style="color:var(--muted); font-size:13px;">
+          Cole uma arma ao lado ou clique em <strong>Carregar Arma Exemplo</strong> para ver o cálculo instantâneo de DPS e afinidades.
+        </div>
+      </div>
+    </div>
+
+    <!-- RECURSOS COMPLETOS NO PC -->
+    <h2 class="section-title" id="features">O que você ganha ao rodar localmente no PC</h2>
+    <div class="grid-3">
+      <div class="card feat-card">
+        <h3>Assets &amp; Árvore Reais do PoB 2</h3>
+        <p>Extrai e exibe os ícones reais `64x64` do `gem-icons_64_64_BC1.dds.zst`, molduras `3-slice`, fundos de classe e todos os 5.422 nós de `TreeData/1_0/tree.lua` sem distribuir arquivos protegidos no repo.</p>
+      </div>
+      <div class="card feat-card">
+        <h3>Auto-Sync Multi-Personagem</h3>
+        <p>Importou e apertou `Ctrl+S` no PoB 2? O app detecta inclusive quando você troca de personagem (ex.: Duelista ➜ Druida) e alterna paperdoll, gemas e árvore automaticamente.</p>
+      </div>
+      <div class="card feat-card">
+        <h3>Meta Diário da Comunidade (1x/dia)</h3>
+        <p>Consulta `maxroll.gg/poe2/build-guides` automaticamente a cada 24h (e sob demanda) para comparar sua árvore atual com o melhor guia da comunidade para sua classe.</p>
+      </div>
+    </div>
+
+    <!-- INSTALACAO -->
+    <h2 class="section-title" id="install">Como Instalar &amp; Rodar Localmente (Windows)</h2>
+    <div class="card">
+      <ol style="margin:0; padding-left:20px; font-size:14px;">
+        <li>Tenha o <strong>Python 3.10+</strong> e o <a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases" target="_blank">Path of Building Community (PoE2)</a> instalados.</li>
+        <li>Baixe o projeto (<a href="https://github.com/tassioplima/POE-2-Build-Advisor/archive/refs/heads/main.zip">ZIP direto</a>) ou clone pelo terminal:
+          <pre class="codebox">git clone https://github.com/tassioplima/POE-2-Build-Advisor.git
+cd POE-2-Build-Advisor
+python server.py</pre>
+        </li>
+        <li>Ou dê um clique duplo em <code>Iniciar_PoE2_Advisor.bat</code> para abrir o HUD local em <code>http://127.0.0.1:18765</code>.</li>
+      </ol>
+    </div>
+  </main>
+
+  <footer>
+    <strong>PoE 2 Build Advisor</strong> — Licença MIT • 100% leitura passiva (sem memória RAM, sem macros) •
+    <a href="https://github.com/tassioplima/POE-2-Build-Advisor" target="_blank">github.com/tassioplima/POE-2-Build-Advisor</a>
+  </footer>
+
+  <script>
+    const PRESETS = {
+      druid: {
+        name: "Volcano / Lightning Bolt Shaman Druid (Talismã Elemental)",
+        matchPct: 91,
+        baseDps: 5.5,
+        upgrades: [
+          { id: "arcane", label: "[Gema] Arcane Tempo", sub: "em Lightning Bolt (1/2) • +25% DPS", mult: 1.25, on: true },
+          { id: "linf", label: "[Gema] Lightning Infusion", sub: "em Lightning Bolt (2/2) • +22% DPS", mult: 1.22, on: false },
+          { id: "conc", label: "[Gema] Concentrated Effect", sub: "em Volcano (1/2) • +30% DPS", mult: 1.30, on: true },
+          { id: "talisman", label: "[Arma] Upgrade Talisman Ideal", sub: "+Level of Spell Skills • +35% DPS", mult: 1.35, on: false },
+        ],
+        rotation: [
+          { text: "Posicione Volcano sob o grupo ou boss para erupções contínuas de fogo", pad: "RT (R2) / X", kbm: "RMB" },
+          { text: "Dispare Lightning Bolt para causar Shock nos alvos à distância", pad: "Y (Triângulo)", kbm: "Q" },
+          { text: "Invoque Thunderstorm e Tornado para tempestade elemental contínua", pad: "RB (R1)", kbm: "E" },
+          { text: "Ative Spell Totem e Apocalypse nos chefes para burst elemental", pad: "LT + Y", kbm: "R" },
+        ]
+      },
+      duelist: {
+        name: "Charged Slash / Sword Slash Duelist (Espada & Raio)",
+        matchPct: 98,
+        baseDps: 11.4,
+        upgrades: [
+          { id: "martial", label: "[Gema] Martial Tempo", sub: "em Charged Slash (2/2) • +25% DPS", mult: 1.25, on: true },
+          { id: "heft", label: "[Gema] Heft", sub: "em Sword Slash (1/2) • +22% DPS", mult: 1.22, on: true },
+          { id: "remorseless", label: "[Passiva] Remorseless", sub: "1 pt • +6.2% DPS", mult: 1.062, on: true },
+          { id: "sword", label: "[Arma] Upgrade One Hand Sword Ideal", sub: "Alto pDPS + Crit • +35% DPS", mult: 1.35, on: false },
+        ],
+        rotation: [
+          { text: "Use Parry para aparar e finalize com Engage explodindo e gerando Frenesi", pad: "LT + Y", kbm: "T" },
+          { text: "Dispare Charged Slash para eletrocutar e propagar raios em área", pad: "RT (R2) / X", kbm: "RMB" },
+          { text: "Aplique Bloodied Blade / Haemorrhage nos alvos resistentes", pad: "LT + X", kbm: "E" },
+          { text: "Finalize o boss com sequência rápida de Sword Slash", pad: "Y (Triângulo)", kbm: "Q" },
+        ]
+      },
+      shadow: {
+        name: "Viper Strike / Pestilent Volley Assassin (Poison Crit)",
+        matchPct: 94,
+        baseDps: 2450,
+        upgrades: [
+          { id: "esc", label: "[Gema] Escalating Poison", sub: "em Viper Strike (1/2) • +28% DPS", mult: 1.28, on: true },
+          { id: "deadly", label: "[Gema] Deadly Ailments", sub: "em Viper Strike (2/2) • +30% DPS", mult: 1.30, on: true },
+          { id: "herald", label: "[Skill] Herald of Plague", sub: "Espalha veneno em área • +18% DPS", mult: 1.18, on: false },
+          { id: "dagger", label: "[Arma] Dual Cinquedea Física/Crit", sub: "Alto pDPS + Chaos • +35% DPS", mult: 1.35, on: false },
+        ],
+        rotation: [
+          { text: "Ative Shroud (Stealth) antes de engajar o pack", pad: "LT + Y", kbm: "T" },
+          { text: "Dê dash com Viper Strike empilhando veneno e Gas Clouds", pad: "RT (R2) / X", kbm: "RMB" },
+          { text: "Backflip com Pestilent Volley detonando as nuvens tóxicas", pad: "Y (Triângulo)", kbm: "Q" },
+          { text: "Esquiva / Corrida rápida mapeada nos botões traseiros (L3 / L5)", pad: "B / L3 (L5)", kbm: "Espaço" },
+        ]
+      }
+    };
+
+    let currentPresetKey = "druid";
+    let currentInputMode = "controller";
+
+    function selectPreset(key, btn) {
+      currentPresetKey = key;
+      document.querySelectorAll(".preset-tabs .preset-btn").forEach(b => {
+        if (b.onclick && String(b.onclick).includes("selectPreset")) b.classList.remove("active");
+      });
+      if (btn) btn.classList.add("active");
+      renderDemo();
+    }
+
+    function setDemoInput(mode) {
+      currentInputMode = mode;
+      document.getElementById("btnModePad").classList.toggle("active", mode === "controller");
+      document.getElementById("btnModeKbm").classList.toggle("active", mode === "kbm");
+      renderDemo();
+    }
+
+    function toggleDemoUpgrade(idx) {
+      const p = PRESETS[currentPresetKey];
+      p.upgrades[idx].on = !p.upgrades[idx].on;
+      renderDemo();
+    }
+
+    function renderDemo() {
+      const p = PRESETS[currentPresetKey];
+      document.getElementById("demoBuildName").textContent = p.name;
+      document.getElementById("demoMatchBadge").textContent = `${p.matchPct}% Match Meta`;
+
+      let mult = 1.0;
+      p.upgrades.forEach(u => { if (u.on) mult *= u.mult; });
+      const after = p.baseDps * mult;
+      const gainPct = Math.round((mult - 1) * 100);
+
+      document.getElementById("demoDpsBefore").textContent = `${p.baseDps.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} DPS`;
+      document.getElementById("demoDpsAfter").textContent = `${after.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} DPS`;
+      document.getElementById("demoGainPct").textContent = `➜ +${gainPct}%`;
+
+      document.getElementById("demoToggles").innerHTML = p.upgrades.map((u, idx) => `
+        <div class="toggle-tile ${u.on ? "on" : ""}" onclick="toggleDemoUpgrade(${idx})">
+          <div class="toggle-top">
+            <strong style="font-size:12.5px; color:var(--gold-bright);">${u.label}</strong>
+            <span class="toggle-status">${u.on ? "ATIVA ✓" : "ATIVAR"}</span>
+          </div>
+          <div style="font-size:11.5px; color:var(--muted);">${u.sub}</div>
+        </div>`).join("");
+
+      const isPad = currentInputMode === "controller";
+      document.getElementById("demoRotation").innerHTML = p.rotation.map((st, idx) => `
+        <div class="rot-step">
+          <div style="display:flex; align-items:center; gap:9px; flex:1 1 220px; min-width:0;">
+            <span class="rot-num">${idx + 1}</span>
+            <span>${st.text}</span>
+          </div>
+          <span class="key-badge ${isPad ? "" : "kbm"}">${isPad ? st.pad : st.kbm}</span>
+        </div>`).join("");
+    }
+
+    function loadSampleCtrlC() {
+      document.getElementById("webItemInput").value = [
+        "Item Class: One Hand Swords",
+        "Rarity: Rare",
+        "Storm Edge",
+        "Broadsword",
+        "--------",
+        "Physical Damage: 24-46 (augmented)",
+        "Lightning Damage: 6-38 (augmented)",
+        "Critical Hit Chance: 6.80%",
+        "Attacks per Second: 1.54",
+        "--------",
+        "48% increased Physical Damage",
+        "Adds 6 to 38 Lightning Damage",
+        "10% increased Attack Speed"
+      ].join("\n");
+      analyzeWebWeapon();
+    }
+
+    function analyzeWebWeapon() {
+      const raw = document.getElementById("webItemInput").value.trim();
+      const out = document.getElementById("webItemOut");
+      if (!raw) {
+        out.innerHTML = `<span style="color:#ff8a84;">Cole o texto de uma arma copiada com Ctrl+C primeiro.</span>`;
+        return;
+      }
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const cls = (lines.find(l => l.startsWith("Item Class:")) || "").replace("Item Class:", "").trim() || "Arma";
+      const rar = (lines.find(l => l.startsWith("Rarity:")) || "").replace("Rarity:", "").trim() || "Rare";
+      const name = lines.find(l => !l.includes(":") && !l.startsWith("---")) || "Arma Analisada";
+
+      const getRange = (rx) => {
+        const line = lines.find(l => rx.test(l));
+        if (!line) return [0, 0];
+        const m = line.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
+        return m ? [parseFloat(m[1]), parseFloat(m[2])] : [0, 0];
+      };
+      const [pMin, pMax] = getRange(/^Physical Damage:/i);
+      const [fMin, fMax] = getRange(/^Fire Damage:/i);
+      const [cMin, cMax] = getRange(/^Cold Damage:/i);
+      const [lMin, lMax] = getRange(/^Lightning Damage:/i);
+      const apsM = (lines.find(l => /^Attacks per Second:/i.test(l)) || "").match(/(\d+(?:\.\d+)?)/);
+      const critM = (lines.find(l => /^Critical/i.test(l)) || "").match(/(\d+(?:\.\d+)?)/);
+      const aps = apsM ? parseFloat(apsM[1]) : 1.3;
+      const crit = critM ? parseFloat(critM[1]) : 5.0;
+
+      const pDps = ((pMin + pMax) / 2) * aps;
+      const eDps = (((fMin + fMax) + (cMin + cMax) + (lMin + lMax)) / 2) * aps;
+      const totalDps = pDps + eDps;
+
+      let rec = "Volcano / Lightning Bolt (Druid) ou Spark (Sorceress)";
+      if (/sword|espada/i.test(cls + raw)) rec = "Charged Slash / Sword Slash (Martial Tempo + Heft + Close Combat)";
+      else if (/dagger|knife/i.test(cls + raw)) rec = "Viper Strike / Pestilent Volley (Escalating Poison + Deadly Ailments)";
+      else if (/bow/i.test(cls + raw)) rec = "Lightning Arrow / Tornado Shot (Martial Tempo + Primal Armament)";
+      else if (/talisman/i.test(cls + raw)) rec = "Volcano / Lightning Bolt Shaman ou Furious Slam Oracle";
+      else if (/crossbow/i.test(cls + raw)) rec = "Galvanic Shards / Shockburst Rounds (Fresh Clip + Martial Tempo)";
+
+      out.innerHTML = `
+        <h3 style="margin:0 0 8px; color:var(--gold-bright);">${name} <span class="pill">${cls} • ${rar}</span></h3>
+        <div class="sim-hero" style="margin-bottom:10px;">
+          <div class="sim-box">
+            <div class="tag">pDPS / eDPS</div>
+            <div class="big" style="font-size:18px;">${pDps.toFixed(1)} / ${eDps.toFixed(1)}</div>
+          </div>
+          <div style="color:var(--muted); font-size:12px;">APS ${aps.toFixed(2)}<br>Crit ${crit.toFixed(2)}%</div>
+          <div class="sim-box after">
+            <div class="tag">Total DPS Real</div>
+            <div class="big">${totalDps.toFixed(1)} DPS</div>
+          </div>
+        </div>
+        <div style="font-size:13px; color:#8dffcb;"><strong>Melhor Sinergia Recomendada:</strong> ${rec}</div>
+      `;
+    }
+
+    renderDemo();
+  </script>
+</body>
+</html>
