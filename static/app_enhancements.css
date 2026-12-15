@@ -1,0 +1,691 @@
+/* ==========================================================================
+   Path of Exile 2 — Build Advisor HUD Progressive Enhancements
+   Standalone layer for Glass Orbs, Tree Chips, Checklist, Meta Card & Status
+   ========================================================================== */
+
+/* ===== 1. POE 2 GLASS ORB WIDGET (VIDA / ES / MANA) ===== */
+#hudBars.poe2-orbs-enhanced {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+}
+
+.poe2-orbs-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.poe2-orb-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: default;
+  outline: none;
+}
+
+.poe2-orb {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 60%, #1b1613 0%, #070606 100%);
+  border: 2px solid #8c6b38;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.9),
+    0 2px 8px rgba(0, 0, 0, 0.85),
+    inset 0 0 10px rgba(0, 0, 0, 0.95);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.poe2-orb-wrap:hover .poe2-orb,
+.poe2-orb-wrap:focus-visible .poe2-orb {
+  transform: translateY(-1px) scale(1.06);
+  border-color: #e6c178;
+}
+
+.poe2-orb-liquid {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: 0;
+  height: var(--orb-fill, 82%);
+  transition: height 0.35s ease;
+  border-top: 1px solid rgba(255, 255, 255, 0.42);
+}
+
+.poe2-orb--life .poe2-orb-liquid {
+  background: linear-gradient(180deg, #ff5d57 0%, #b9171c 48%, #4b0508 100%);
+  box-shadow: 0 -2px 10px rgba(255, 78, 72, 0.65);
+}
+.poe2-orb-wrap--life:hover .poe2-orb {
+  box-shadow: 0 0 14px rgba(232, 93, 86, 0.55), inset 0 0 8px rgba(0, 0, 0, 0.9);
+}
+
+.poe2-orb--es .poe2-orb-liquid {
+  background: linear-gradient(180deg, #8ae3ff 0%, #2478cc 50%, #0a254d 100%);
+  box-shadow: 0 -2px 10px rgba(122, 179, 245, 0.65);
+}
+.poe2-orb-wrap--es:hover .poe2-orb {
+  box-shadow: 0 0 14px rgba(122, 179, 245, 0.55), inset 0 0 8px rgba(0, 0, 0, 0.9);
+}
+
+.poe2-orb--mana .poe2-orb-liquid {
+  background: linear-gradient(180deg, #98a8ff 0%, #3447c2 50%, #101652 100%);
+  box-shadow: 0 -2px 10px rgba(120, 140, 255, 0.65);
+}
+.poe2-orb-wrap--mana:hover .poe2-orb {
+  box-shadow: 0 0 14px rgba(120, 140, 255, 0.55), inset 0 0 8px rgba(0, 0, 0, 0.9);
+}
+
+/* Specular glass dome reflection */
+.poe2-orb-gloss {
+  position: absolute;
+  inset: 1px;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 32% 24%, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.08) 32%, transparent 56%),
+    radial-gradient(circle at 50% 85%, rgba(255, 255, 255, 0.14) 0%, transparent 45%);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.25);
+}
+
+.poe2-orb-val {
+  position: relative;
+  z-index: 2;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #fffaf0;
+  line-height: 1;
+  letter-spacing: -0.2px;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 4px #000,
+    0 0 8px rgba(0, 0, 0, 0.95);
+  pointer-events: none;
+}
+
+/* Crisp hover tooltip */
+.poe2-orb-tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px);
+  min-width: 155px;
+  padding: 7px 10px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #1a1510 0%, #0a0908 100%);
+  border: 1px solid #9e7b40;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.94);
+  color: #e8dfd0;
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 120;
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
+}
+
+.poe2-orb-tip::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 8px;
+  height: 8px;
+  background: #1a1510;
+  border-left: 1px solid #9e7b40;
+  border-top: 1px solid #9e7b40;
+}
+
+.poe2-orb-wrap:hover .poe2-orb-tip,
+.poe2-orb-wrap:focus-visible .poe2-orb-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+.poe2-orb-tip-title {
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 700;
+  color: #f7dfb0;
+  font-size: 11.5px;
+  margin-bottom: 2px;
+}
+
+/* ===== 2. QUICK FILTER CHIPS ON PASSIVE TREE ===== */
+.poe2-chip-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: -2px 0 10px;
+}
+
+.poe2-chip-label {
+  font-size: 11px;
+  color: #9e917d;
+  font-weight: 600;
+  margin-right: 2px;
+}
+
+.poe2-chip {
+  appearance: none;
+  background: linear-gradient(180deg, #1d1711 0%, #100d0a 100%);
+  border: 1px solid #4c3b24;
+  border-radius: 999px;
+  color: #d6c5a7;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  box-shadow: none;
+  transition: all 0.14s ease;
+}
+
+.poe2-chip:hover {
+  border-color: #d4a657;
+  color: #f9e4b4;
+  background: linear-gradient(180deg, #2b2116 0%, #17120c 100%);
+  transform: translateY(-1px);
+}
+
+.poe2-chip.active {
+  border-color: #4de39c;
+  color: #8dffcb;
+  background: linear-gradient(180deg, #143827 0%, #0b2117 100%);
+  box-shadow: 0 0 10px rgba(77, 227, 156, 0.2);
+}
+
+/* ===== 3. NET PASSIVE POINTS BALANCE & COPY CHECKLIST BAR ===== */
+.poe2-tree-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 7px 10px;
+  background: linear-gradient(180deg, rgba(28, 22, 16, 0.85) 0%, rgba(14, 11, 9, 0.92) 100%);
+  border: 1px solid #3f311e;
+  border-radius: 5px;
+}
+
+.poe2-net-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #59462b;
+  background: #17120d;
+  color: #f3d79b;
+}
+
+.poe2-net-badge.is-positive {
+  border-color: rgba(77, 227, 156, 0.5);
+  background: rgba(20, 58, 39, 0.45);
+  color: #8dffcb;
+}
+
+.poe2-net-badge.is-negative {
+  border-color: rgba(232, 93, 86, 0.55);
+  background: rgba(88, 24, 24, 0.42);
+  color: #ffb3ae;
+}
+
+.poe2-net-badge.is-zero {
+  border-color: rgba(212, 166, 87, 0.45);
+  background: rgba(45, 34, 20, 0.55);
+  color: #f7dfb0;
+}
+
+.poe2-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #b88b3d 0%, #6f4d18 100%);
+  color: #0d0905;
+  border: 1px solid #ebd08f;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.poe2-copy-btn:hover {
+  filter: brightness(1.08);
+  color: #090603;
+  border-color: #fff0c2;
+  box-shadow: 0 0 12px rgba(223, 192, 131, 0.3);
+}
+
+/* ===== 4. COMBAT ROTATION & KEY UNIQUES CARD ===== */
+.poe2-meta-guide-card .poe2-subhead {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #e9cb8c;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 12px 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.poe2-meta-guide-card .poe2-subhead:first-of-type {
+  margin-top: 4px;
+}
+
+.poe2-meta-subtitle {
+  font-size: 11.5px;
+  color: #9e917d;
+  margin-bottom: 10px;
+}
+
+.poe2-rotation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.poe2-rotation-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #17130f 0%, #0e0b09 100%);
+  border: 1px solid #3c2e1c;
+}
+
+.poe2-step-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #120c05;
+  background: linear-gradient(180deg, #f3d58e 0%, #b58534 100%);
+  border: 1px solid #fae4b0;
+  box-shadow: 0 0 10px rgba(212, 166, 87, 0.28);
+}
+
+.poe2-step-body {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #e8dfd0;
+}
+
+.poe2-step-title {
+  color: #f7dfb0;
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.poe2-uniques-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 8px;
+}
+
+.poe2-unique-item {
+  padding: 9px 11px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, rgba(46, 25, 11, 0.45) 0%, rgba(16, 11, 8, 0.92) 100%);
+  border: 1px solid rgba(175, 96, 37, 0.55);
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.55);
+}
+
+.poe2-unique-name {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #eb8c42;
+  margin-bottom: 3px;
+}
+
+.poe2-unique-reason {
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: #cfc2ad;
+}
+
+/* ===== 4b. INPUT MODE SWITCH & KEYBIND BADGES (TECLADO VS CONTROLE STEAM) ===== */
+.poe2-rot-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 8px;
+}
+
+.poe2-rot-header .poe2-subhead {
+  margin: 0;
+}
+
+.poe2-input-switch {
+  display: inline-flex;
+  background: #090807;
+  border: 1px solid #4d3c24;
+  border-radius: 5px;
+  padding: 2px;
+  gap: 3px;
+}
+
+.poe2-input-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #a99b84;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.poe2-input-btn:hover {
+  color: #f4d89b;
+}
+
+.poe2-input-btn.active {
+  background: linear-gradient(180deg, #3a2b1a 0%, #1d160e 100%);
+  border-color: #d4a657;
+  color: #fbe3ae;
+  box-shadow: 0 0 10px rgba(212, 166, 87, 0.22);
+}
+
+.poe2-step-bind {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 4px;
+  font-family: Consolas, 'Segoe UI', monospace;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  background: linear-gradient(180deg, #272017 0%, #14100b 100%);
+  border: 1px solid #9e7b40;
+  color: #f7dfb0;
+  box-shadow: inset 0 1px 0 rgba(255, 230, 170, 0.14);
+}
+
+.poe2-step-bind.is-gamepad {
+  background: linear-gradient(180deg, #163047 0%, #0d1b29 100%);
+  border-color: #5aa9ff;
+  color: #cde6ff;
+}
+
+.poe2-bind-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.poe2-bind-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: #0d0b09;
+  border: 1px solid #3c2f1f;
+  font-size: 11.5px;
+}
+
+.poe2-bind-action {
+  color: #dfd3bf;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.poe2-bind-key {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-family: Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: #231c13;
+  border: 1px solid #7d6237;
+  color: #f4d694;
+}
+
+.poe2-bind-key.is-gamepad {
+  background: #12273b;
+  border-color: #4b8cd6;
+  color: #9dd0ff;
+}
+
+.poe2-steam-tip {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 5px;
+  background: rgba(90, 169, 255, 0.08);
+  border: 1px solid rgba(90, 169, 255, 0.28);
+  font-size: 11px;
+  color: #b7d9ff;
+  line-height: 1.4;
+}
+
+/* ===== VISUAL GLYPHS FOR BUTTONS & KEYS ===== */
+.poe2-glyph-seq {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.poe2-glyph-plus {
+  color: #9e917d;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.gpad-face {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 10.5px;
+  font-weight: 900;
+  font-family: 'Segoe UI', sans-serif;
+  box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.55), 0 1px 4px rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+.gpad-face.btn-a { background: radial-gradient(circle at 35% 30%, #4de382, #167a3a); color: #fff; }
+.gpad-face.btn-b { background: radial-gradient(circle at 35% 30%, #ff6b63, #9c1a14); color: #fff; }
+.gpad-face.btn-x { background: radial-gradient(circle at 35% 30%, #5cb3ff, #154e94); color: #fff; }
+.gpad-face.btn-y { background: radial-gradient(circle at 35% 30%, #ffd859, #a67408); color: #1b1202; }
+
+.gpad-bumper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  border-radius: 6px 6px 3px 3px;
+  font-family: Consolas, monospace;
+  font-size: 10px;
+  font-weight: 900;
+  background: linear-gradient(180deg, #2d3e52 0%, #151e29 100%);
+  border: 1px solid #6396cc;
+  color: #d8ecff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+}
+
+.gpad-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  border-radius: 3px 3px 8px 8px;
+  font-family: Consolas, monospace;
+  font-size: 10px;
+  font-weight: 900;
+  background: linear-gradient(180deg, #21405e 0%, #0f2030 100%);
+  border: 1px solid #5aa9ff;
+  color: #bfe0ff;
+}
+
+.gpad-paddle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: Consolas, monospace;
+  font-size: 10px;
+  font-weight: 900;
+  background: linear-gradient(180deg, #254a39 0%, #10241b 100%);
+  border: 1px solid #4de39c;
+  color: #8dffcb;
+}
+
+.gpad-stick {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 50%;
+  font-family: Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 900;
+  background: radial-gradient(circle at 35% 30%, #444954, #17191e);
+  border: 2px solid #8c98ad;
+  color: #f0f4ff;
+}
+
+.kbm-cap {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-family: Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: linear-gradient(180deg, #2e251a 0%, #17120c 100%);
+  border: 1px solid #9e7b40;
+  border-bottom-width: 2px;
+  color: #f7dfb0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+}
+
+/* ===== 5. GAME STATUS INDICATOR PILL ===== */
+.poe2-game-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  border: 1px solid #4c3b24;
+  background: linear-gradient(180deg, #18130e 0%, #0e0b09 100%);
+  color: #9e917d;
+  white-space: nowrap;
+  user-select: none;
+  transition: all 0.2s ease;
+}
+
+.poe2-game-pill .poe2-status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.poe2-game-pill.is-running {
+  border-color: rgba(77, 227, 156, 0.65);
+  background: linear-gradient(180deg, rgba(20, 62, 42, 0.72) 0%, rgba(11, 31, 22, 0.92) 100%);
+  color: #8dffcb;
+  box-shadow: 0 0 14px rgba(77, 227, 156, 0.22);
+}
+
+.poe2-game-pill.is-running .poe2-status-dot {
+  background: #4de39c;
+  box-shadow: 0 0 8px #4de39c;
+  animation: poe2PulseDot 1.7s ease-in-out infinite;
+}
+
+.poe2-game-pill.is-stopped {
+  border-color: #4b3d2b;
+  color: #9e917d;
+}
+
+.poe2-game-pill.is-stopped .poe2-status-dot {
+  background: transparent;
+  border: 2px solid #8c7e6a;
+}
+
+@keyframes poe2PulseDot {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(77, 227, 156, 0.65), 0 0 8px #4de39c;
+  }
+  50% {
+    transform: scale(1.16);
+    box-shadow: 0 0 0 5px rgba(77, 227, 156, 0), 0 0 12px #69ffbb;
+  }
+}
+
+/* ===== FLOATING TOAST NOTIFICATION ===== */
+.poe2-toast {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 10050;
+  max-width: 380px;
+  padding: 11px 16px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #1b1712 0%, #0b0907 100%);
+  border: 1px solid #4de39c;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.92), 0 0 18px rgba(77, 227, 156, 0.2);
+  color: #e9fff4;
+  font-size: 12.5px;
+  font-weight: 600;
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.poe2-toast.is-error {
+  border-color: #e85d56;
+  color: #ffd5d3;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.92), 0 0 18px rgba(232, 93, 86, 0.22);
+}
+
+.poe2-toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}

@@ -1,0 +1,1800 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Path of Exile 2 — Build Advisor HUD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070606;
+      --panel: #110f0d;
+      --panel-2: #181410;
+      --border: #4a3a24;
+      --border-bright: #9e7b40;
+      --gold: #dfc083;
+      --gold-bright: #f7dfb0;
+      --text: #e8dfd0;
+      --muted: #9e917d;
+      --green: #4de39c;
+      --red: #e85d56;
+      --blue: #7ab3f5;
+      --purple: #c29dff;
+      --rare: #ffff77;
+      --magic: #8888ff;
+      --unique: #af6025;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(ellipse at top, rgba(84, 61, 30, 0.24) 0%, transparent 55%),
+        radial-gradient(ellipse at bottom, rgba(16, 28, 38, 0.25) 0%, transparent 60%),
+        #050506;
+      color: var(--text);
+      min-height: 100vh;
+    }
+    h1, h2, h3, .poe2-serif {
+      font-family: 'Cinzel', Georgia, 'Times New Roman', serif;
+      letter-spacing: 0.6px;
+    }
+
+    /* ===== TOP IN-GAME HUD BAR ===== */
+    header.hud-bar {
+      background: linear-gradient(180deg, #19140f 0%, #0b0908 100%);
+      border-bottom: 2px solid #6b5331;
+      box-shadow: 0 6px 26px rgba(0,0,0,0.9);
+      padding: 8px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .hud-char {
+      display: flex; align-items: center; gap: 12px; min-width: 240px;
+    }
+    .hud-crest {
+      width: 42px; height: 42px; border-radius: 50%;
+      border: 2px solid #d4a657;
+      background: radial-gradient(circle at 35% 30%, #3a2b18, #0d0a07);
+      display: grid; place-items: center;
+      font-family: 'Cinzel', serif; font-weight: 800; font-size: 13px; color: #f4d694;
+      box-shadow: 0 0 14px rgba(212,166,87,0.3), inset 0 0 10px #000;
+      overflow: hidden;
+    }
+    .hud-char-name {
+      font-family: 'Cinzel', serif; font-weight: 700; font-size: 14px; color: var(--gold-bright);
+      line-height: 1.15;
+    }
+    .hud-bars {
+      display: flex; gap: 6px; align-items: center; margin-top: 4px;
+    }
+    .mini-orb-stat {
+      font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .mini-orb-stat.life { background: rgba(180,35,35,0.28); color: #ff8e8e; border-color: rgba(232,93,86,0.45); }
+    .mini-orb-stat.es { background: rgba(50,120,210,0.24); color: #8ec5ff; border-color: rgba(122,179,245,0.45); }
+    .mini-orb-stat.mana { background: rgba(45,65,180,0.28); color: #a7baff; border-color: rgba(110,130,255,0.45); }
+
+    /* Navegação estilo menu do jogo */
+    nav.hud-nav {
+      display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+      background: #0a0807; border: 1px solid #453520; border-radius: 5px; padding: 3px;
+    }
+    .nav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: #a99b84;
+      padding: 7px 12px;
+      border-radius: 3px;
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex; align-items: center; gap: 6px;
+      transition: all .15s ease;
+    }
+    .nav-btn:hover { color: #f3d79b; background: rgba(212,166,87,0.08); }
+    .nav-btn.active {
+      background: linear-gradient(180deg, #332719 0%, #17120d 100%);
+      border-color: #c2974d;
+      color: #f9e2ae;
+      box-shadow: 0 0 12px rgba(212,166,87,0.22);
+    }
+    .kbd {
+      font-family: Consolas, monospace; font-size: 10px; padding: 1px 4px;
+      background: #1d1711; border: 1px solid #59462b; border-radius: 3px; color: #cbb793;
+    }
+
+    .hud-right {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .hud-dps-pill {
+      background: linear-gradient(135deg, rgba(28,74,50,0.45) 0%, rgba(16,13,10,0.95) 100%);
+      border: 1px solid #4de39c;
+      border-radius: 6px;
+      padding: 5px 11px;
+      display: flex; align-items: center; gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 0 14px rgba(77,227,156,0.16);
+    }
+    .hud-dps-pill .lbl { font-size: 10px; color: #9ec9b3; text-transform: uppercase; display: block; }
+    .hud-dps-pill .nums { font-size: 13px; font-weight: 800; color: #69ffbb; }
+
+    button {
+      background: linear-gradient(180deg, #221b14 0%, #130f0c 100%);
+      color: #e4d5bc;
+      border: 1px solid #5b472b;
+      padding: 7px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: inset 0 1px 0 rgba(255,220,160,0.12);
+      transition: all .15s ease;
+    }
+    button:hover { border-color: #d4a657; color: #f8e2b2; }
+    button.primary {
+      background: linear-gradient(180deg, #c99b49 0%, #7d581d 100%);
+      color: #0d0905;
+      border: 1px solid #f0d290;
+      font-weight: 700;
+    }
+    button.live-on {
+      background: linear-gradient(180deg, #163d2b 0%, #0d241a 100%);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    main { max-width: 1400px; margin: 0 auto; padding: 16px 20px 48px; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-personagem { display: grid; grid-template-columns: 440px 1fr; gap: 16px; align-items: start; }
+    .grid-tree { display: grid; grid-template-columns: 1fr 410px; gap: 16px; align-items: start; }
+    @media (max-width: 1120px) {
+      .grid-personagem, .grid-tree, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: linear-gradient(180deg, #14110e 0%, #0b0908 100%);
+      border: 1px solid #4c3b24;
+      box-shadow: inset 0 0 24px rgba(0,0,0,0.78), 0 6px 22px rgba(0,0,0,0.55);
+      border-radius: 6px;
+      padding: 15px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin: 0 0 10px; font-size: 15px; color: var(--gold); text-transform: uppercase;
+      border-bottom: 1px solid #35291a; padding-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 13px; color: var(--gold-bright); text-transform: uppercase; }
+    .muted { color: var(--muted); font-size: 12.5px; }
+
+    textarea, input[type="text"] {
+      width: 100%; background: #080706; color: var(--text);
+      border: 1px solid #4a3a24; border-radius: 4px; padding: 9px 11px;
+      font-family: inherit; font-size: 13px;
+    }
+    textarea { min-height: 100px; resize: vertical; font-family: Consolas, monospace; }
+
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: rgba(212, 166, 87, 0.14); color: var(--gold); border: 1px solid rgba(212, 166, 87, 0.35);
+      margin: 2px 4px 2px 0;
+    }
+    .pill.green { background: rgba(77,227,156,0.14); color: var(--green); border-color: rgba(77,227,156,0.4); }
+    .pill.blue { background: rgba(122,179,245,0.14); color: var(--blue); border-color: rgba(122,179,245,0.4); }
+    .pill.red { background: rgba(232,93,86,0.16); color: #ff9c97; border-color: rgba(232,93,86,0.45); }
+    .pill.purple { background: rgba(194,157,255,0.14); color: var(--purple); border-color: rgba(194,157,255,0.4); }
+
+    /* ===== INVENTÁRIO / PAPERDOLL ESTILO POE 2 ===== */
+    .paperdoll {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: 92px 62px 92px 72px;
+      gap: 8px;
+      background: radial-gradient(circle at center, #1a140f 0%, #090807 80%);
+      border: 1px solid #3f311f;
+      border-radius: 6px;
+      padding: 12px;
+    }
+    .slot-box {
+      background: linear-gradient(180deg, #15120f 0%, #0b0908 100%);
+      border: 1px solid #3d3020;
+      border-radius: 5px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 6px; text-align: center; cursor: pointer; position: relative;
+      transition: all .15s ease;
+    }
+    .slot-box:hover { border-color: #d4a657; background: #1d1711; }
+    .slot-box.empty { border-style: dashed; border-color: #6b2b2b; background: rgba(80,20,20,0.12); }
+    .slot-box.rare { border-color: #9e8a3a; box-shadow: inset 0 0 12px rgba(255,255,119,0.12); }
+    .slot-box.magic { border-color: #4f59b8; box-shadow: inset 0 0 12px rgba(136,136,255,0.14); }
+    .slot-box.unique { border-color: #af6025; box-shadow: inset 0 0 12px rgba(175,96,37,0.22); }
+    .slot-box img.slot-icon {
+      max-height: 44px; max-width: 48px; object-fit: contain; opacity: 0.9;
+      filter: drop-shadow(0 2px 4px #000);
+    }
+    .slot-box.empty img.slot-icon { opacity: 0.25; }
+    .slot-label { font-size: 9.5px; color: #9d8f7a; text-transform: uppercase; letter-spacing: .4px; margin-top: 3px; }
+    .slot-item-name {
+      font-size: 10.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .slot-item-name.rare { color: var(--rare); }
+    .slot-item-name.magic { color: var(--magic); }
+    .slot-item-name.unique { color: #ff8c3a; }
+    .slot-item-name.empty { color: #ff8a84; font-weight: 600; }
+
+    /* Grid placements para os 10 slots no paperdoll */
+    .pos-w1 { grid-column: 1; grid-row: 1 / span 2; }
+    .pos-helm { grid-column: 2; grid-row: 1; }
+    .pos-w2 { grid-column: 3; grid-row: 1 / span 2; }
+    .pos-amulet { grid-column: 2; grid-row: 2; }
+    .pos-gloves { grid-column: 1; grid-row: 3; }
+    .pos-body { grid-column: 2; grid-row: 3; }
+    .pos-boots { grid-column: 3; grid-row: 3; }
+    .pos-ring1 { grid-column: 1; grid-row: 4; }
+    .pos-belt { grid-column: 2; grid-row: 4; }
+    .pos-ring2 { grid-column: 3; grid-row: 4; }
+
+    .diag-item {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 9px 11px; border-radius: 5px; margin-bottom: 8px; font-size: 12.5px;
+      border: 1px solid #3f311f; background: #100d0b;
+    }
+    .diag-item.high { border-color: rgba(232,93,86,0.55); background: rgba(90,22,22,0.18); }
+    .diag-item.medium { border-color: rgba(223,192,131,0.5); background: rgba(90,68,22,0.18); }
+    .diag-item.ok { border-color: rgba(77,227,156,0.45); background: rgba(20,70,45,0.16); }
+
+    /* ===== SIMULADOR INTERATIVO ANTES -> DEPOIS ===== */
+    .sim-hero {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: center; margin-bottom: 12px;
+    }
+    @media (max-width: 700px) { .sim-hero { grid-template-columns: 1fr; text-align: center; } }
+    .sim-box {
+      background: #0b0908; border: 1px solid #453521; border-radius: 6px; padding: 12px 14px;
+    }
+    .sim-box.after {
+      border-color: var(--green);
+      background: linear-gradient(135deg, rgba(77,227,156,0.12) 0%, #0b0908 100%);
+      box-shadow: 0 0 18px rgba(77,227,156,0.14);
+    }
+    .sim-box .tag { font-size: 10.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+    .sim-box .big { font-size: 26px; font-weight: 800; margin-top: 3px; }
+    .sim-box.after .big { color: var(--green); }
+    .sim-bar-track {
+      height: 11px; background: #070606; border-radius: 999px; overflow: hidden;
+      border: 1px solid #3d3020; margin-bottom: 12px; position: relative;
+    }
+    .sim-bar-before { height: 100%; background: linear-gradient(90deg, #9c7228, #e4be73); position: absolute; left: 0; top: 0; transition: width .2s; }
+    .sim-bar-after { height: 100%; background: linear-gradient(90deg, #1f8f5f, #4de39c); position: absolute; left: 0; top: 0; opacity: 0.45; }
+
+    .toggle-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; }
+    .toggle-tile {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 10px; border-radius: 5px; cursor: pointer;
+      background: #100d0b; border: 1px solid #3b2e1e; transition: all .15s ease;
+    }
+    .toggle-tile:hover { border-color: #d4a657; }
+    .toggle-tile.on {
+      border-color: #4de39c; background: linear-gradient(135deg, rgba(40,120,82,0.22) 0%, #0e1411 100%);
+      box-shadow: 0 0 10px rgba(77,227,156,0.12);
+    }
+    .toggle-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .toggle-status {
+      font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; flex-shrink: 0;
+    }
+    .toggle-tile.on .toggle-status { background: #175237; color: #7cffc4; border: 1px solid #4de39c; }
+    .toggle-tile:not(.on) .toggle-status { background: #1e1812; color: #9c8f7a; border: 1px solid #4a3a24; }
+
+    /* ===== PAINEL DE HABILIDADES IN-GAME POE 2 ===== */
+    .poe2-panel {
+      background: linear-gradient(180deg, #13100d 0%, #090807 100%);
+      border: 2px solid #6b5332;
+      box-shadow: inset 0 0 32px rgba(0,0,0,0.9), 0 10px 28px rgba(0,0,0,0.65);
+      border-radius: 6px;
+      padding: 14px;
+    }
+    .poe2-panel-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: 'Cinzel', Georgia, serif; letter-spacing: 1.4px;
+      color: #e6cfa1; font-size: 14px; padding-bottom: 10px; margin-bottom: 12px;
+      border-bottom: 1px solid #473722; text-transform: uppercase;
+    }
+    .poe2-skill-row {
+      display: flex; align-items: center; gap: 14px;
+      background: linear-gradient(90deg, rgba(35,28,20,0.96) 0%, rgba(16,13,10,0.94) 100%);
+      border: 1px solid #483722; border-radius: 5px; padding: 10px 12px; margin-bottom: 10px;
+    }
+    .poe2-skill-row.main-skill { border-color: #d4a657; box-shadow: 0 0 14px rgba(212,166,87,0.2); }
+    .poe2-skill-icon {
+      width: 56px; height: 56px; flex-shrink: 0; border-radius: 4px;
+      border: 2px solid #8a6c3e; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; position: relative;
+      font-family: 'Cinzel', serif; font-weight: 800; font-size: 16px; color: #f4d89b;
+    }
+    .poe2-skill-icon.str { background: radial-gradient(circle at 35% 30%, #6b1d1d, #180909); border-color: #b2483c; }
+    .poe2-skill-icon.dex { background: radial-gradient(circle at 35% 30%, #1b5c34, #08180e); border-color: #469d63; }
+    .poe2-skill-icon.int { background: radial-gradient(circle at 35% 30%, #1d3c72, #081020); border-color: #4c86d4; }
+    .poe2-skill-icon.white { background: radial-gradient(circle at 35% 30%, #423c34, #141210); }
+    .poe2-skill-body { flex: 1; min-width: 0; }
+    .poe2-skill-top { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .poe2-skill-title { font-family: 'Cinzel', Georgia, serif; font-size: 14.5px; color: #eee2cb; text-transform: uppercase; }
+    .poe2-skill-title .lvl { color: #b59d74; font-size: 12.5px; margin-right: 6px; }
+    .poe2-skill-meta { font-size: 12px; color: #dfc083; font-weight: 700; }
+
+    .poe2-sockets { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .poe2-socket-wrap { display: flex; flex-direction: column; align-items: center; width: 78px; text-align: center; }
+    .poe2-socket {
+      width: 46px; height: 46px; border-radius: 50%;
+      border: 2px solid #7d6540; background: radial-gradient(circle at center, #12100e 55%, #2a2117 100%);
+      display: flex; align-items: center; justify-content: center; position: relative;
+      cursor: pointer; transition: transform .12s, box-shadow .15s;
+    }
+    .poe2-socket.empty { border-color: #362d22; opacity: 0.45; cursor: default; }
+    .poe2-socket.recommended { border: 2px dashed #e6b85c; opacity: 0.72; }
+    .poe2-socket.recommended.on {
+      border: 2px solid #4de39c; opacity: 1;
+      box-shadow: 0 0 14px rgba(77,227,156,0.55), inset 0 0 10px rgba(77,227,156,0.25);
+    }
+    .poe2-socket.recommended:hover { transform: scale(1.07); opacity: 1; }
+    .poe2-gem-orb {
+      width: 34px; height: 34px; border-radius: 50%; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 800; color: #fff;
+      box-shadow: inset 0 -4px 8px rgba(0,0,0,0.6), inset 0 3px 6px rgba(255,255,255,0.35);
+    }
+    .poe2-gem-orb.str { background: radial-gradient(circle at 30% 30%, #ff6b5b, #8f1612); }
+    .poe2-gem-orb.dex { background: radial-gradient(circle at 30% 30%, #52e38a, #106932); }
+    .poe2-gem-orb.int { background: radial-gradient(circle at 30% 30%, #63b3ff, #133c82); }
+    .poe2-gem-orb.white { background: radial-gradient(circle at 30% 30%, #f0f0f0, #777); color:#111; }
+    .poe2-socket-gain {
+      position: absolute; top: -7px; right: -10px;
+      background: #1a4d32; color: #69f0ae; border: 1px solid #3ddc97;
+      font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 999px;
+    }
+    .poe2-socket-name {
+      font-size: 10px; color: #c7bba6; margin-top: 4px; max-width: 78px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .poe2-socket-name.rec { color: #f0c368; font-weight: 700; }
+    .poe2-socket-name.rec.on { color: #69ffbb; }
+    .poe2-panel-footer {
+      text-align: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid #3c3020;
+      font-family: 'Cinzel', Georgia, serif; font-size: 12.5px; color: #c8b594;
+    }
+    .poe2-panel-footer .c-str { color: #ff7a6b; font-weight: 700; }
+    .poe2-panel-footer .c-dex { color: #5ce68a; font-weight: 700; }
+    .poe2-panel-footer .c-int { color: #6eb8ff; font-weight: 700; }
+
+    /* ===== ÁRVORE DE PASSIVAS INTERATIVA ===== */
+    .minitree-box {
+      background: #050506; border: 2px solid #6b5332; border-radius: 6px; padding: 12px;
+      box-shadow: inset 0 0 48px rgba(0,0,0,0.95); position: relative; overflow: hidden;
+    }
+    .minitree-canvas-wrap {
+      position: relative; border: 1px solid #382b1a; border-radius: 4px; overflow: hidden;
+      background-color: #050506; background-size: cover; background-position: center;
+    }
+    #miniTreeSvg {
+      width: 100%; height: 590px; display: block;
+      background: rgba(5, 5, 7, 0.72);
+      cursor: grab; user-select: none;
+    }
+    #miniTreeSvg:active { cursor: grabbing; }
+    .mt-node { cursor: pointer; }
+    .mt-node:hover .mt-ring { filter: brightness(1.35); }
+    @keyframes pulsePath {
+      0%, 100% { stroke-dashoffset: 0; }
+      50% { stroke-dashoffset: -40; }
+    }
+    .mt-edge-path { animation: pulsePath 2.4s linear infinite; }
+
+    .passive-sprite {
+      background-image: url('/pob-assets/skills.webp');
+      background-repeat: no-repeat;
+      display: block; flex-shrink: 0;
+    }
+    .passive-icon-ring {
+      width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%;
+      border: 2px solid #c79c4c; background: #090807;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+      box-shadow: 0 0 8px rgba(199, 156, 76, 0.25);
+    }
+    .passive-icon-ring.small { width: 34px; height: 34px; border-color: #5e503b; }
+
+    .step-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 5px; margin-bottom: 6px;
+      background: #100d0b; border: 1px solid #3b2e1e; font-size: 12px;
+    }
+    .step-row.is-target { border-color: #4de39c; background: rgba(25,90,62,0.22); }
+    .step-num {
+      width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+      background: #0e3d28; border: 1px solid #4de39c; color: #7cffc4;
+      display: grid; place-items: center; font-weight: 800; font-size: 11px;
+    }
+
+    .subtabs { display: flex; gap: 6px; margin-bottom: 10px; }
+    .subtab-btn { flex: 1; padding: 6px 8px; font-size: 11px; text-transform: uppercase; }
+    .subtab-btn.active { border-color: #d4a657; color: var(--gold-bright); background: #261e15; }
+
+    /* ===== BUILDS META ===== */
+    .match-card {
+      background: #120f0c; border: 1px solid #453521; border-radius: 6px;
+      padding: 14px; margin-bottom: 12px;
+    }
+    .match-card.top { border-color: #d4a657; box-shadow: 0 0 14px rgba(212,166,87,0.16); }
+    .stage-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    @media (max-width: 800px) { .stage-list { grid-template-columns: 1fr; } }
+    .stage { background: #0a0807; border: 1px solid #382b1a; border-radius: 5px; padding: 9px; font-size: 12px; }
+    .stage.current { border-color: #d4a657; background: rgba(212,166,87,0.08); }
+
+    /* ===== TOOLTIP & MODAL ===== */
+    #poe2Tooltip {
+      position: fixed; display: none; z-index: 9999; max-width: 350px;
+      background: linear-gradient(180deg, #191511 0%, #0a0908 100%);
+      border: 2px solid #8a6c3e; border-radius: 5px; padding: 10px 12px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.92); pointer-events: none;
+      color: #e6dcc8; font-size: 12px;
+    }
+    #poe2Tooltip .tt-title {
+      font-family: 'Cinzel', Georgia, serif; font-size: 14px; font-weight: 700; color: #f3d594;
+      border-bottom: 1px solid #3c3020; padding-bottom: 5px; margin-bottom: 6px;
+    }
+    #poe2Tooltip .tt-tags { color: #b5a68e; font-size: 11px; margin-bottom: 5px; }
+    #poe2Tooltip .tt-mod { color: #84b9ff; line-height: 1.38; }
+    #poe2Tooltip .tt-gain { color: #5ce68a; font-weight: 700; margin-top: 6px; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 9000;
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 720px; max-height: 88vh; overflow-y: auto;
+      background: #120f0c; border: 2px solid #7d6237; border-radius: 8px; padding: 18px;
+      box-shadow: 0 18px 48px rgba(0,0,0,0.95);
+    }
+    .alert {
+      padding: 9px 13px; border-radius: 5px; font-size: 12.5px; margin-bottom: 12px;
+      background: rgba(90,169,255,0.12); border: 1px solid rgba(90,169,255,0.35); color: #cde5ff;
+    }
+    .alert.error {
+      background: rgba(232,93,86,0.14); border-color: rgba(232,93,86,0.45); color: #ffc7c7;
+    }
+  </style>
+  <link rel="stylesheet" href="/static/app_enhancements.css" />
+</head>
+<body>
+  <!-- TOP HUD ESTILO PATH OF EXILE 2 -->
+  <header class="hud-bar">
+    <div class="hud-char">
+      <div class="hud-crest" id="hudCrest">PoE2</div>
+      <div>
+        <div class="hud-char-name" id="hudCharName">Carregando personagem...</div>
+        <div class="muted" id="hudStatusLine" style="font-size:11px;">Conectando ao PoB 2...</div>
+        <div class="hud-bars" id="hudBars"></div>
+      </div>
+    </div>
+
+    <nav class="hud-nav">
+      <button class="nav-btn active" data-screen="scr-char" onclick="switchScreen('scr-char', this)"><span class="kbd">1</span> Personagem</button>
+      <button class="nav-btn" data-screen="scr-skills" onclick="switchScreen('scr-skills', this)"><span class="kbd">2</span> Habilidades</button>
+      <button class="nav-btn" data-screen="scr-tree" onclick="switchScreen('scr-tree', this)"><span class="kbd">3</span> Passivas</button>
+      <button class="nav-btn" data-screen="scr-meta" onclick="switchScreen('scr-meta', this)"><span class="kbd">4</span> Builds Meta</button>
+      <button class="nav-btn" data-screen="scr-weapon" onclick="switchScreen('scr-weapon', this)"><span class="kbd">5</span> Arsenal (Ctrl+C)</button>
+    </nav>
+
+    <div class="hud-right">
+      <div class="hud-dps-pill" onclick="switchScreen('scr-char')" title="Clique para ver o Simulador Antes & Depois">
+        <div>
+          <span class="lbl">DPS Simulado</span>
+          <span class="nums" id="hudDpsDelta">—</span>
+        </div>
+      </div>
+      <button onclick="openBuildModal()">Trocar Build</button>
+      <button id="liveClipBtn" onclick="toggleLiveClipboard()">Ctrl+C: OFF</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="globalMsg"></div>
+
+    <!-- TELA 1: PERSONAGEM, INVENTÁRIO & SIMULADOR -->
+    <section id="scr-char" class="screen active">
+      <div class="grid-personagem">
+        <div>
+          <div class="card">
+            <h2><span>Equipamento Atual</span><span class="muted" id="gearCountBadge"></span></h2>
+            <div class="paperdoll" id="paperdollGrid"></div>
+            <div class="muted" style="text-align:center; margin-top:8px; font-size:11px;">
+              Passe o mouse sobre qualquer item para ver atributos completos. Slots em vermelho estão vazios.
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Diagnóstico Inteligente</h2>
+            <div id="diagnosticsBox"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <h2>
+              <span>Simulador de Melhorias — Antes &amp; Depois</span>
+              <span class="pill green" id="simTotalMultPill">1.00x</span>
+            </h2>
+            <p class="muted" style="margin-top:0;">Clique em qualquer recomendação abaixo (ou direto nas gemas/passivas das outras abas) para ativar/desativar e ver seu DPS e rota atualizarem na hora.</p>
+            <div class="sim-hero">
+              <div class="sim-box">
+                <div class="tag">ANTES (Sua Build Atual)</div>
+                <div class="big" id="simBeforeVal">0 DPS</div>
+              </div>
+              <div style="text-align:center; font-size:22px; font-weight:800; color:var(--gold);">
+                ➜
+                <div id="simGainLabel" style="font-size:12px; color:var(--green);">+0%</div>
+              </div>
+              <div class="sim-box after">
+                <div class="tag">DEPOIS (Com Melhorias Ativas)</div>
+                <div class="big" id="simAfterVal">0 DPS</div>
+              </div>
+            </div>
+            <div class="sim-bar-track">
+              <div class="sim-bar-after" style="width:100%;"></div>
+              <div class="sim-bar-before" id="simBeforeBar" style="width:100%;"></div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+              <span class="muted"><strong>Clique para ativar / desativar cada melhoria:</strong></span>
+              <div>
+                <button onclick="setAllRecommendations(true)" style="padding:4px 9px; font-size:11px;">Ativar Tudo</button>
+                <button onclick="setAllRecommendations(false)" style="padding:4px 9px; font-size:11px;">Limpar</button>
+              </div>
+            </div>
+            <div class="toggle-list" id="simTogglesContainer"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA 2: HABILIDADES & ENCAIXES (ESTILO IN-GAME POE 2) -->
+    <section id="scr-skills" class="screen">
+      <div id="poe2SkillsPanelContainer"></div>
+    </section>
+
+    <!-- TELA 3: ÁRVORE DE PASSIVAS INTERATIVA -->
+    <section id="scr-tree" class="screen">
+      <div class="grid-tree">
+        <div>
+          <div class="minitree-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+              <div>
+                <h2 class="poe2-serif" style="margin:0; font-size:15px; color:var(--gold); text-transform:uppercase;" id="treeRouteTitle">Árvore de Passivas — Caminho Desejado</h2>
+                <div id="treeTargetsBar" style="margin-top:4px;"></div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:11.5px;">
+                <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#f3cf7a;margin-right:4px;"></span>Alocada</span>
+                <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#52f2a8;margin-right:4px;"></span>Caminho (1,2,3...)</span>
+                <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#e85d56;margin-right:4px;"></span>Respec</span>
+                <button onclick="resetMiniTreeZoom()" style="padding:4px 9px; font-size:11px;">Resetar Zoom</button>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:8px; margin-bottom:10px;">
+              <input type="text" id="treeSearchInput" placeholder="Buscar passiva na árvore real (ex: Poison, Dagger, Crit, Life, Speed)..." onkeydown="if(event.key==='Enter') searchPassivesNow()" />
+              <button class="primary" onclick="searchPassivesNow()">Buscar</button>
+            </div>
+            <div id="treeSearchResults" style="margin-bottom:8px;"></div>
+
+            <div class="minitree-canvas-wrap" id="treeCanvasWrap">
+              <svg id="miniTreeSvg" viewBox="-1000 -1000 2000 2000" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+            <div class="muted" style="text-align:center; margin-top:6px; font-size:11px;">
+              Clique em <strong>qualquer nó</strong> na árvore para adicioná-lo/removê-lo do caminho desejado (ou marcar Respec em nós já alocados). Arraste para mover • Scroll para zoom.
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="subtabs">
+            <button class="subtab-btn active" onclick="switchTreeSubtab('sub-route', this)" id="btnSubRoute">Roteiro (0)</button>
+            <button class="subtab-btn" onclick="switchTreeSubtab('sub-rec', this)">Recomendadas</button>
+            <button class="subtab-btn" onclick="switchTreeSubtab('sub-alloc', this)" id="btnSubAlloc">Alocadas</button>
+          </div>
+          <div id="sub-route" class="tree-subpane"></div>
+          <div id="sub-rec" class="tree-subpane" style="display:none;"></div>
+          <div id="sub-alloc" class="tree-subpane" style="display:none;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA 4: BUILDS META & COMPARADOR POB -->
+    <section id="scr-meta" class="screen">
+      <div class="card">
+        <h2>Match com Builds Meta &amp; Linha de Desenvolvimento</h2>
+        <p class="muted">Clique em <strong>Aplicar Plano desta Build</strong> para ativar os suportes e passivas dela no seu Simulador e na sua Árvore.</p>
+        <div id="metaMatchesContainer"></div>
+      </div>
+
+      <div class="card">
+        <h2>Comparar Sua Build Local vs Build da Internet (PoB / pobb.in)</h2>
+        <p class="muted">Cole o código PoB (ou link <code>https://pobb.in/...</code>) copiado do poe.ninja, Maxroll ou Mobalytics para comparar árvore nó a nó, arma e DPS.</p>
+        <textarea id="targetPobInput" placeholder="Cole o código PoB ou link pobb.in..."></textarea>
+        <div style="margin-top:10px;">
+          <button class="primary" onclick="compareWithInternetPob()">Comparar Lado a Lado</button>
+        </div>
+        <div id="pobCompareResult" style="margin-top:14px;"></div>
+      </div>
+    </section>
+
+    <!-- TELA 5: ARSENAL (CTRL+C) -->
+    <section id="scr-weapon" class="screen">
+      <div class="card">
+        <h2>Analisador Instantâneo de Arma (Ctrl+C direto do Path of Exile 2)</h2>
+        <p class="muted">No jogo, passe o mouse sobre qualquer arma e aperte <strong>Ctrl+C</strong>. Clique em <em>Ler do Clipboard</em> (ou ative <strong>Ctrl+C: ON</strong> lá em cima) para calcular o DPS real e descobrir as melhores skills e gemas para ela.</p>
+        <textarea id="itemPasteInput" placeholder="Item Class: Daggers&#10;Rarity: Rare&#10;..."></textarea>
+        <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="primary" onclick="analyzePastedItem()">Analisar Arma &amp; Recomendar Skills</button>
+          <button onclick="readClipboardNow()">Ler Agora do Clipboard (Ctrl+C)</button>
+          <button onclick="loadSampleWeapon()">Carregar Arma Exemplo</button>
+        </div>
+      </div>
+      <div id="itemAnalysisResult"></div>
+    </section>
+  </main>
+
+  <!-- MODAL PARA TROCAR / IMPORTAR BUILD -->
+  <div class="modal-backdrop" id="buildModal" onclick="if(event.target===this) closeBuildModal()">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 class="poe2-serif" style="margin:0; color:var(--gold);">Gerenciar / Trocar Build</h2>
+        <button onclick="closeBuildModal()">Fechar ✕</button>
+      </div>
+      <div class="grid-2">
+        <div>
+          <h3>Builds Locais do PoB 2 (.xml)</h3>
+          <div id="localBuildsList"></div>
+          <div style="margin-top:10px; display:flex; gap:8px;">
+            <button onclick="refreshStatus(false)">Recarregar Pasta</button>
+            <button class="primary" onclick="loadDemoBuild(); closeBuildModal();">Carregar Demo</button>
+          </div>
+        </div>
+        <div>
+          <h3>Colar Código PoB / Link pobb.in</h3>
+          <textarea id="localPobInput" placeholder="Cole o código PoB ou link pobb.in..."></textarea>
+          <button class="primary" style="margin-top:8px;" onclick="importLocalPobCode()">Importar Build</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="poe2Tooltip"></div>
+
+  <script>
+    const GEAR_SLOTS = [
+      { key: "Weapon 1", label: "Arma 1", icon: "icon_weapon.png", pos: "pos-w1" },
+      { key: "Helmet", label: "Elmo", icon: "icon_helmet.png", pos: "pos-helm" },
+      { key: "Weapon 2", label: "Arma 2 / Off", icon: "icon_weapon_2.png", pos: "pos-w2" },
+      { key: "Amulet", label: "Amuleto", icon: "icon_amulet.png", pos: "pos-amulet" },
+      { key: "Gloves", label: "Luvas", icon: "icon_gloves.png", pos: "pos-gloves" },
+      { key: "Body Armour", label: "Armadura", icon: "icon_body_armour.png", pos: "pos-body" },
+      { key: "Boots", label: "Botas", icon: "icon_boots.png", pos: "pos-boots" },
+      { key: "Ring 1", label: "Anel 1", icon: "icon_ring_left.png", pos: "pos-ring1" },
+      { key: "Belt", label: "Cinto", icon: "icon_belt.png", pos: "pos-belt" },
+      { key: "Ring 2", label: "Anel 2", icon: "icon_ring_right.png", pos: "pos-ring2" },
+    ];
+
+    const appState = {
+      build: null,
+      metaMatches: [],
+      passives: null,
+      skillsPanel: null,
+      diagnostics: [],
+      selectedMetaIndex: 0,
+      activeSupportKeys: new Set(),
+      activeSynergySkills: new Set(),
+      selectedPassiveIds: new Set(),
+      removedPassiveIds: new Set(),
+      weaponUpgradeOn: false,
+      loadedPath: null,
+      loadedMtime: 0,
+    };
+
+    let liveClipTimer = null;
+    let lastClipboardRaw = "";
+    let mtView = null;
+    let mtOrigView = null;
+    const nodeIndex = new Map();
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fmtNum(n) {
+      if (n === undefined || n === null) return "0";
+      return Number(n).toLocaleString("pt-BR");
+    }
+
+    function showMsg(html, isError = false) {
+      const box = document.getElementById("globalMsg");
+      box.innerHTML = html ? `<div class="alert ${isError ? "error" : ""}">${html}</div>` : "";
+    }
+
+    function switchScreen(id, btn) {
+      document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
+      const target = document.getElementById(id);
+      if (target) target.classList.add("active");
+      const navBtn = btn || document.querySelector(`.nav-btn[data-screen="${id}"]`);
+      if (navBtn) navBtn.classList.add("active");
+    }
+
+    function switchTreeSubtab(id, btn) {
+      document.querySelectorAll(".tree-subpane").forEach(el => el.style.display = "none");
+      document.querySelectorAll(".subtab-btn").forEach(el => el.classList.remove("active"));
+      document.getElementById(id).style.display = "block";
+      if (btn) btn.classList.add("active");
+    }
+
+    function openBuildModal() { document.getElementById("buildModal").classList.add("open"); }
+    function closeBuildModal() { document.getElementById("buildModal").classList.remove("open"); }
+
+    function spriteHtml(sprite, scale = 1) {
+      if (!sprite) return "";
+      return `<span class="passive-sprite" style="width:${sprite.w}px;height:${sprite.h}px;background-position:-${sprite.x}px -${sprite.y}px;transform:scale(${scale});"></span>`;
+    }
+
+    // ===== TOOLTIP FLUTUANTE =====
+    function showPoE2Tooltip(evt, title, tags, desc, gainText) {
+      const tt = document.getElementById("poe2Tooltip");
+      tt.innerHTML = `
+        <div class="tt-title">${escapeHtml(title)}</div>
+        ${tags ? `<div class="tt-tags">${escapeHtml(tags)}</div>` : ""}
+        ${desc ? `<div class="tt-mod">${desc}</div>` : ""}
+        ${gainText ? `<div class="tt-gain">${escapeHtml(gainText)}</div>` : ""}
+      `;
+      tt.style.display = "block";
+      movePoE2Tooltip(evt);
+    }
+    function movePoE2Tooltip(evt) {
+      const tt = document.getElementById("poe2Tooltip");
+      if (tt.style.display !== "block") return;
+      const x = Math.min(window.innerWidth - tt.offsetWidth - 16, evt.clientX + 16);
+      const y = Math.min(window.innerHeight - tt.offsetHeight - 16, evt.clientY + 16);
+      tt.style.left = Math.max(8, x) + "px";
+      tt.style.top = Math.max(8, y) + "px";
+    }
+    function hidePoE2Tooltip() {
+      document.getElementById("poe2Tooltip").style.display = "none";
+    }
+
+    // ===== CARREGAMENTO DE BUILD & AUTO-SYNC =====
+    async function refreshStatus(autoLoadLatest = false) {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        const lg = data.liveGame || {};
+        const areaTxt = lg.currentArea ? ` • Jogo: ${lg.currentArea}` : "";
+        document.getElementById("hudStatusLine").textContent = data.pobDirs.length
+          ? `Auto-Sync PoB 2: ON (${data.localBuilds.length} builds)${areaTxt}`
+          : `Salve uma build no PoB 2${areaTxt}`;
+
+        const listEl = document.getElementById("localBuildsList");
+        if (!data.localBuilds.length) {
+          listEl.innerHTML = `<div class="muted">Nenhuma build <code>.xml</code> salva ainda no PoB 2.</div>`;
+        } else {
+          listEl.innerHTML = data.localBuilds.map(b => `
+            <button style="width:100%;display:flex;justify-content:space-between;margin-bottom:6px;" onclick='loadLocalFile(${JSON.stringify(b.path)}, ${b.modified}); closeBuildModal();'>
+              <strong>${escapeHtml(b.name)}</strong>
+              <span class="muted">${(b.size / 1024).toFixed(1)} KB</span>
+            </button>
+          `).join("");
+
+          const latest = data.localBuilds[0];
+          if (autoLoadLatest && !appState.loadedPath) {
+            await loadLocalFile(latest.path, latest.modified, true);
+          } else if (appState.loadedPath && latest.path === appState.loadedPath && latest.modified > appState.loadedMtime + 0.5) {
+            await loadLocalFile(latest.path, latest.modified, true);
+            showMsg(`Build <strong>${escapeHtml(latest.name)}</strong> atualizada automaticamente após salvar no PoB 2!`);
+          }
+        }
+        if (lg.latestLevel && appState.build && lg.latestLevel > appState.build.level) {
+          showMsg(`Você subiu para o <strong>Nível ${lg.latestLevel}</strong> no Path of Exile 2! Importe + <code>Ctrl+S</code> no PoB 2 para atualizar automaticamente.`);
+        }
+      } catch (err) {
+        showMsg("Erro ao conectar no servidor local: " + err.message, true);
+      }
+    }
+
+    async function loadLocalFile(path, modified = 0, silent = false) {
+      if (!silent) showMsg("Carregando build do PoB 2...");
+      try {
+        const res = await fetch("/api/load-local-build", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Erro ao carregar build");
+        appState.loadedPath = path;
+        appState.loadedMtime = modified || Date.now() / 1000;
+        hydrateFromAnalysis(data);
+        if (!silent) showMsg("");
+      } catch (err) {
+        showMsg(err.message, true);
+      }
+    }
+
+    async function importLocalPobCode() {
+      const code = document.getElementById("localPobInput").value.trim();
+      if (!code) return showMsg("Cole um código PoB ou link pobb.in primeiro.", true);
+      try {
+        const res = await fetch("/api/parse-pob", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code, name: "Minha Build (PoB)" })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Erro ao decodificar código PoB");
+        hydrateFromAnalysis(data);
+        closeBuildModal();
+        showMsg("");
+      } catch (err) {
+        showMsg(err.message, true);
+      }
+    }
+
+    function hydrateFromAnalysis(data) {
+      appState.build = data.build;
+      appState.metaMatches = data.metaMatches || [];
+      appState.passives = data.passives || { allocated: [], recommendedTree: [], recommendedAscendancy: [], miniTree: {} };
+      appState.skillsPanel = data.skillsPanel || { rows: [], capacity: { str: 0, dex: 0, int: 0 }, missingCoreSkillsEnriched: [] };
+      appState.diagnostics = data.diagnostics || [];
+      appState.selectedMetaIndex = 0;
+
+      // Inicializar recomendações ativas padrão (usuário pode clicar para ligar/desligar qualquer uma)
+      appState.activeSupportKeys.clear();
+      (appState.skillsPanel.rows || []).forEach(row => {
+        if (row.isMain) {
+          (row.recommendedSupports || []).slice(0, 2).forEach(s => {
+            appState.activeSupportKeys.add(`${row.activeSkill}::${s.name}`);
+          });
+        }
+      });
+
+      appState.activeSynergySkills.clear();
+      const missingCore = appState.skillsPanel.missingCoreSkillsEnriched || [];
+      if (missingCore.length) {
+        appState.activeSynergySkills.add(missingCore[0].name);
+      }
+
+      appState.selectedPassiveIds.clear();
+      ((appState.passives.miniTree || {}).targets || []).forEach(t => appState.selectedPassiveIds.add(Number(t.id)));
+      appState.removedPassiveIds.clear();
+      appState.weaponUpgradeOn = false;
+
+      // Indexar nós conhecidos para lookup instantâneo sem strings inline
+      indexPassiveNodes();
+      renderAllScreens();
+    }
+
+    function indexPassiveNodes() {
+      const p = appState.passives;
+      if (!p) return;
+      [...(p.recommendedTree || []), ...(p.recommendedAscendancy || []), ...(p.allocated || []), ...((p.miniTree || {}).nodes || [])]
+        .forEach(n => {
+          if (n && n.id) nodeIndex.set(Number(n.id), n);
+        });
+    }
+
+    // ===== CÁLCULO UNIFICADO DE DPS (ANTES -> DEPOIS) =====
+    function computeLiveDpsProjection() {
+      const b = appState.build;
+      const before = Number((b && b.stats && b.stats.dps) || 0);
+      let mult = 1.0;
+
+      (appState.skillsPanel.rows || []).forEach(row => {
+        (row.recommendedSupports || []).forEach(sup => {
+          if (appState.activeSupportKeys.has(`${row.activeSkill}::${sup.name}`)) {
+            mult *= 1 + (Number(sup.gainPct || 20) / 100);
+          }
+        });
+      });
+
+      (appState.skillsPanel.missingCoreSkillsEnriched || []).forEach(sk => {
+        if (appState.activeSynergySkills.has(sk.name)) {
+          mult *= 1 + (Number(sk.gainPct || 15) / 100);
+        }
+      });
+
+      appState.selectedPassiveIds.forEach(nid => {
+        const nd = nodeIndex.get(Number(nid));
+        const pct = Number((nd && nd.estDpsPct) || 7.5);
+        mult *= 1 + (pct / 100);
+      });
+
+      if (appState.weaponUpgradeOn) {
+        mult *= 1.35;
+      }
+
+      const after = Number((before * mult).toFixed(1));
+      const gainPct = Math.round((mult - 1.0) * 100);
+      return { before, after, mult, gainPct };
+    }
+
+    function renderAllScreens() {
+      renderTopHud();
+      renderPaperdollAndDiagnostics();
+      renderSimulatorAndToggles();
+      renderPoE2SkillsPanel();
+      renderPassiveTreeScreen();
+      renderMetaScreen();
+    }
+
+    function renderTopHud() {
+      const b = appState.build;
+      if (!b) return;
+      const clsSlug = (b.className || "shadow").toLowerCase().replace(/[^a-z]/g, "");
+      document.getElementById("hudCrest").textContent = (b.ascendancy || b.className || "PoE2").slice(0, 3).toUpperCase();
+      document.getElementById("hudCharName").textContent = `${b.sourceName} — ${b.ascendancy} (Nv. ${b.level})`;
+      const s = b.stats || {};
+      document.getElementById("hudBars").innerHTML = `
+        <span class="mini-orb-stat life">Vida ${fmtNum(s.life)}</span>
+        <span class="mini-orb-stat es">ES ${fmtNum(s.energyShield)}</span>
+        <span class="mini-orb-stat mana">Mana ${fmtNum(s.mana)}</span>
+        <span class="mini-orb-stat" style="color:var(--gold);">Res ${s.fireRes}/${s.coldRes}/${s.lightRes}%</span>
+      `;
+      const treeWrap = document.getElementById("treeCanvasWrap");
+      if (treeWrap && clsSlug) {
+        treeWrap.style.backgroundImage = `url('/pob-assets/bg/${clsSlug}.webp')`;
+      }
+      updateHudDpsPill();
+    }
+
+    function updateHudDpsPill() {
+      const { before, after, gainPct } = computeLiveDpsProjection();
+      document.getElementById("hudDpsDelta").textContent = `${fmtNum(before)} ➜ ${fmtNum(after)} (+${gainPct}%)`;
+    }
+
+    // ===== TELA 1: PAPERDOLL + DIAGNÓSTICOS + SIMULADOR =====
+    function renderPaperdollAndDiagnostics() {
+      const b = appState.build;
+      if (!b) return;
+      const equipped = b.equipped || {};
+      let eqCount = 0;
+
+      const slotsHtml = GEAR_SLOTS.map(sl => {
+        const it = equipped[sl.key];
+        if (it) eqCount++;
+        const rar = it ? (it.rarity || "Normal").toLowerCase() : "empty";
+        const rarClass = ["rare", "magic", "unique"].includes(rar) ? rar : (it ? "rare" : "empty");
+        const title = it ? `${it.name}${it.base && it.base !== it.name ? " — " + it.base : ""}` : `${sl.label} (Vazio)`;
+        const tags = it ? `${it.itemClass || sl.label} • Raridade: ${it.rarity}` : `Slot ${sl.label} vazio — equipe um item no jogo!`;
+        const modsHtml = it && it.mods && it.mods.length
+          ? it.mods.map(m => escapeHtml(m)).join("<br>")
+          : (it ? "Sem modificadores extras listados" : "Qualquer item aqui melhora Vida, Resistências ou DPS.");
+        const dpsLine = it && it.totalDps > 0 ? `DPS da Arma: ${fmtNum(it.totalDps)} (pDPS ${fmtNum(it.pDps)} | eDPS ${fmtNum(it.eDps)})` : "";
+
+        return `
+          <div class="slot-box ${sl.pos} ${rarClass}"
+               data-tt-title="${escapeHtml(title)}"
+               data-tt-tags="${escapeHtml(tags)}"
+               data-tt-desc="${escapeHtml(modsHtml)}"
+               data-tt-gain="${escapeHtml(dpsLine)}"
+               onmouseenter="triggerSlotTooltip(event, this)"
+               onmousemove="movePoE2Tooltip(event)"
+               onmouseleave="hidePoE2Tooltip()">
+            <img class="slot-icon" src="/pob-assets/ui/${sl.icon}" alt="${escapeHtml(sl.label)}" />
+            <div class="slot-item-name ${rarClass}">${escapeHtml(it ? (it.name || it.base) : "Vazio")}</div>
+            <div class="slot-label">${escapeHtml(sl.label)}</div>
+          </div>`;
+      }).join("");
+
+      document.getElementById("gearCountBadge").textContent = `${eqCount} / ${GEAR_SLOTS.length} equipados`;
+      document.getElementById("paperdollGrid").innerHTML = slotsHtml;
+
+      document.getElementById("diagnosticsBox").innerHTML = (appState.diagnostics || []).map(d => `
+        <div class="diag-item ${d.severity}">
+          <span class="pill ${d.severity === 'high' ? 'red' : (d.severity === 'ok' ? 'green' : '')}">${escapeHtml(d.category)}</span>
+          <div>
+            <strong>${escapeHtml(d.title)}</strong>
+            <div class="muted" style="margin-top:2px;">${escapeHtml(d.detail)}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function triggerSlotTooltip(evt, el) {
+      showPoE2Tooltip(evt, el.dataset.ttTitle, el.dataset.ttTags, el.dataset.ttDesc, el.dataset.ttGain);
+    }
+
+    function renderSimulatorAndToggles() {
+      const { before, after, mult, gainPct } = computeLiveDpsProjection();
+      updateHudDpsPill();
+
+      document.getElementById("simBeforeVal").textContent = `${fmtNum(before)} DPS`;
+      document.getElementById("simAfterVal").textContent = `${fmtNum(after)} DPS`;
+      document.getElementById("simGainLabel").textContent = `+${gainPct}%`;
+      document.getElementById("simTotalMultPill").textContent = `${mult.toFixed(2)}x (+${gainPct}%)`;
+      const beforePct = after > 0 ? Math.max(8, Math.min(100, Math.round((before / after) * 100))) : 100;
+      document.getElementById("simBeforeBar").style.width = `${beforePct}%`;
+
+      const tiles = [];
+
+      // 1. Gemas de suporte recomendadas
+      (appState.skillsPanel.rows || []).forEach(row => {
+        if (!row.isMain && !(row.recommendedSupports || []).length) return;
+        (row.recommendedSupports || []).forEach(sup => {
+          const key = `${row.activeSkill}::${sup.name}`;
+          const isOn = appState.activeSupportKeys.has(key);
+          tiles.push(`
+            <div class="toggle-tile ${isOn ? "on" : ""}" onclick="toggleSupportRec(${JSON.stringify(row.activeSkill)}, ${JSON.stringify(sup.name)})">
+              <div class="toggle-left">
+                <div class="poe2-gem-orb ${sup.color}" style="width:30px;height:30px;flex-shrink:0;">${sup.sprite ? spriteHtml(sup.sprite, 0.62) : escapeHtml(sup.name.slice(0,2))}</div>
+                <div style="min-width:0;">
+                  <div style="font-size:12px;font-weight:700;color:var(--gold-bright);">[Gema] ${escapeHtml(sup.name)}</div>
+                  <div class="muted" style="font-size:11px;">em ${escapeHtml(row.activeSkill)} • +${sup.gainPct}% DPS</div>
+                </div>
+              </div>
+              <span class="toggle-status">${isOn ? "ATIVA ✓" : "ATIVAR"}</span>
+            </div>`);
+        });
+      });
+
+      // 2. Skills de sinergia
+      (appState.skillsPanel.missingCoreSkillsEnriched || []).slice(0, 2).forEach(sk => {
+        const isOn = appState.activeSynergySkills.has(sk.name);
+        tiles.push(`
+          <div class="toggle-tile ${isOn ? "on" : ""}" onclick="toggleSynergySkill(${JSON.stringify(sk.name)})">
+            <div class="toggle-left">
+              <div class="poe2-skill-icon ${sk.color}" style="width:30px;height:30px;">${sk.sprite ? spriteHtml(sk.sprite, 0.62) : escapeHtml(sk.name.slice(0,2))}</div>
+              <div style="min-width:0;">
+                <div style="font-size:12px;font-weight:700;color:var(--gold-bright);">[Skill] ${escapeHtml(sk.name)}</div>
+                <div class="muted" style="font-size:11px;">Sinergia da build • +${sk.gainPct}% DPS</div>
+              </div>
+            </div>
+            <span class="toggle-status">${isOn ? "ATIVA ✓" : "ATIVAR"}</span>
+          </div>`);
+      });
+
+      // 3. Passivas Notables recomendadas (cada uma clicável individualmente + botão ver na árvore!)
+      ((appState.passives && appState.passives.recommendedTree) || []).slice(0, 5).forEach(nd => {
+        const nid = Number(nd.id);
+        const isOn = appState.selectedPassiveIds.has(nid);
+        tiles.push(`
+          <div class="toggle-tile ${isOn ? "on" : ""}" onclick="togglePassiveTarget(${nid})">
+            <div class="toggle-left">
+              <div class="passive-icon-ring small">${nd.sprite ? spriteHtml(nd.sprite, 0.7) : "★"}</div>
+              <div style="min-width:0;">
+                <div style="font-size:12px;font-weight:700;color:var(--gold-bright);">[Passiva] ${escapeHtml(nd.name)}</div>
+                <div class="muted" style="font-size:11px;">${nd.distance ?? "?"} pts • +${nd.estDpsPct || 6}% DPS</div>
+              </div>
+            </div>
+            <span class="toggle-status">${isOn ? "NA ROTA ✓" : "INCLUIR"}</span>
+          </div>`);
+      });
+
+      // 4. Arma ideal
+      const topMeta = appState.metaMatches[0];
+      const wType = topMeta ? (topMeta.meta.weaponTypes || ["Arma"])[0] : "Arma";
+      tiles.push(`
+        <div class="toggle-tile ${appState.weaponUpgradeOn ? "on" : ""}" onclick="toggleWeaponUpgrade()">
+          <div class="toggle-left">
+            <img src="/pob-assets/ui/icon_weapon.png" style="width:28px;height:28px;object-fit:contain;" />
+            <div>
+              <div style="font-size:12px;font-weight:700;color:var(--gold-bright);">[Arma] Upgrade ${escapeHtml(wType)} Ideal</div>
+              <div class="muted" style="font-size:11px;">Física/Crit alinhada • +35% DPS</div>
+            </div>
+          </div>
+          <span class="toggle-status">${appState.weaponUpgradeOn ? "ATIVA ✓" : "SIMULAR"}</span>
+        </div>`);
+
+      document.getElementById("simTogglesContainer").innerHTML = tiles.join("");
+    }
+
+    // ===== HANDLERS INTERATIVOS (CLICOU = ATIVA/DESATIVA + RECALCULA TUDO) =====
+    function toggleSupportRec(skillName, supName) {
+      const key = `${skillName}::${supName}`;
+      if (appState.activeSupportKeys.has(key)) appState.activeSupportKeys.delete(key);
+      else appState.activeSupportKeys.add(key);
+      renderSimulatorAndToggles();
+      renderPoE2SkillsPanel();
+    }
+
+    function toggleSynergySkill(skillName) {
+      if (appState.activeSynergySkills.has(skillName)) appState.activeSynergySkills.delete(skillName);
+      else appState.activeSynergySkills.add(skillName);
+      renderSimulatorAndToggles();
+      renderPoE2SkillsPanel();
+    }
+
+    function toggleWeaponUpgrade() {
+      appState.weaponUpgradeOn = !appState.weaponUpgradeOn;
+      renderSimulatorAndToggles();
+    }
+
+    function setAllRecommendations(turnOn) {
+      appState.activeSupportKeys.clear();
+      appState.activeSynergySkills.clear();
+      appState.selectedPassiveIds.clear();
+      appState.weaponUpgradeOn = turnOn;
+      if (turnOn) {
+        (appState.skillsPanel.rows || []).forEach(r => {
+          (r.recommendedSupports || []).forEach(s => appState.activeSupportKeys.add(`${r.activeSkill}::${s.name}`));
+        });
+        (appState.skillsPanel.missingCoreSkillsEnriched || []).slice(0, 2).forEach(sk => appState.activeSynergySkills.add(sk.name));
+        ((appState.passives && appState.passives.recommendedTree) || []).slice(0, 3).forEach(nd => appState.selectedPassiveIds.add(Number(nd.id)));
+      }
+      renderSimulatorAndToggles();
+      renderPoE2SkillsPanel();
+      recomputePassiveRoute();
+    }
+
+    async function togglePassiveTarget(nid) {
+      nid = Number(nid);
+      if (appState.selectedPassiveIds.has(nid)) appState.selectedPassiveIds.delete(nid);
+      else appState.selectedPassiveIds.add(nid);
+      renderSimulatorAndToggles();
+      await recomputePassiveRoute();
+    }
+
+    async function toggleRespecPassive(nid) {
+      nid = Number(nid);
+      if (appState.removedPassiveIds.has(nid)) appState.removedPassiveIds.delete(nid);
+      else appState.removedPassiveIds.add(nid);
+      await recomputePassiveRoute();
+    }
+
+    async function recomputePassiveRoute() {
+      if (!appState.build) return;
+      try {
+        const res = await fetch("/api/route-passives", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            allocatedIds: appState.build.passiveNodes || [],
+            targetIds: Array.from(appState.selectedPassiveIds),
+            removedIds: Array.from(appState.removedPassiveIds),
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.miniTree) {
+          appState.passives.miniTree = data.miniTree;
+          indexPassiveNodes();
+          renderPassiveTreeScreen(true);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // ===== TELA 2: PAINEL DE HABILIDADES IN-GAME POE 2 =====
+    function renderPoE2SkillsPanel() {
+      const container = document.getElementById("poe2SkillsPanelContainer");
+      const panel = appState.skillsPanel;
+      const b = appState.build;
+      if (!panel || !panel.rows || !panel.rows.length || !b) {
+        container.innerHTML = `<div class="card muted">Carregue uma build para ver o Painel de Habilidades.</div>`;
+        return;
+      }
+
+      const attrLabel = { str: "FOR", dex: "DES", int: "INT", white: "NEUTRO" };
+      let capStr = panel.capacity.str || 0;
+      let capDex = panel.capacity.dex || 0;
+      let capInt = panel.capacity.int || 0;
+      const { after } = computeLiveDpsProjection();
+
+      const rowsHtml = panel.rows.map(row => {
+        const initials = (row.activeSkill || "?").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+        const equipped = row.equippedSupports || [];
+        const recommended = row.recommendedSupports || [];
+        let socketsHtml = "";
+
+        equipped.forEach(sup => {
+          socketsHtml += `
+            <div class="poe2-socket-wrap">
+              <div class="poe2-socket"
+                   data-tt-title="${escapeHtml(sup.name + ' (Equipada)')}"
+                   data-tt-tags="${escapeHtml((attrLabel[sup.color] || 'DES') + ' • ' + (sup.tagString || 'Suporte'))}"
+                   data-tt-desc="${escapeHtml(sup.reason || '')}"
+                   data-tt-gain=""
+                   onmouseenter="triggerSlotTooltip(event, this)"
+                   onmousemove="movePoE2Tooltip(event)"
+                   onmouseleave="hidePoE2Tooltip()">
+                <div class="poe2-gem-orb ${sup.color}">${sup.sprite ? spriteHtml(sup.sprite, 0.72) : escapeHtml(sup.name.slice(0,2))}</div>
+              </div>
+              <div class="poe2-socket-name" title="${escapeHtml(sup.name)}">${escapeHtml(sup.name)}</div>
+            </div>`;
+        });
+
+        recommended.forEach(sup => {
+          const isOn = appState.activeSupportKeys.has(`${row.activeSkill}::${sup.name}`);
+          if (isOn) {
+            if (sup.color === "str") capStr++;
+            else if (sup.color === "dex") capDex++;
+            else if (sup.color === "int") capInt++;
+          }
+          socketsHtml += `
+            <div class="poe2-socket-wrap">
+              <div class="poe2-socket recommended ${isOn ? "on" : ""}"
+                   onclick="toggleSupportRec(${JSON.stringify(row.activeSkill)}, ${JSON.stringify(sup.name)})"
+                   data-tt-title="${escapeHtml((isOn ? '✓ ATIVA: ' : 'CLIQUE PARA ATIVAR: ') + sup.name)}"
+                   data-tt-tags="${escapeHtml((attrLabel[sup.color] || 'DES') + ' • Gema de Reforço Recomendada')}"
+                   data-tt-desc="${escapeHtml(sup.reason || '')}"
+                   data-tt-gain="${escapeHtml('+' + sup.gainPct + '% DPS • Clique no encaixe para ativar/desativar')}"
+                   onmouseenter="triggerSlotTooltip(event, this)"
+                   onmousemove="movePoE2Tooltip(event)"
+                   onmouseleave="hidePoE2Tooltip()">
+                <div class="poe2-gem-orb ${sup.color}">${sup.sprite ? spriteHtml(sup.sprite, 0.72) : escapeHtml(sup.name.slice(0,2))}</div>
+                <span class="poe2-socket-gain">${isOn ? "✓ " : "+"}${sup.gainPct}%</span>
+              </div>
+              <div class="poe2-socket-name rec ${isOn ? "on" : ""}" title="${escapeHtml(sup.name)}">${isOn ? "✓ " : "+ "}${escapeHtml(sup.name)}</div>
+            </div>`;
+        });
+
+        const used = equipped.length + recommended.length;
+        for (let i = used; i < 5; i++) {
+          socketsHtml += `<div class="poe2-socket-wrap"><div class="poe2-socket empty"></div><div class="poe2-socket-name">&nbsp;</div></div>`;
+        }
+
+        return `
+          <div class="poe2-skill-row ${row.isMain ? "main-skill" : ""}">
+            <div class="poe2-skill-icon ${row.color}"
+                 data-tt-title="${escapeHtml(row.activeSkill)}"
+                 data-tt-tags="${escapeHtml('Nível ' + row.level + ' • ' + (row.gemType || 'Skill') + ' • ' + (row.tagString || ''))}"
+                 data-tt-desc="${escapeHtml(row.isMain ? 'Skill principal da build.' : 'Skill auxiliar equipada.')}"
+                 data-tt-gain=""
+                 onmouseenter="triggerSlotTooltip(event, this)"
+                 onmousemove="movePoE2Tooltip(event)"
+                 onmouseleave="hidePoE2Tooltip()">
+              ${row.sprite ? spriteHtml(row.sprite, 1.1) : escapeHtml(initials)}
+            </div>
+            <div class="poe2-skill-body">
+              <div class="poe2-skill-top">
+                <div class="poe2-skill-title">
+                  <span class="lvl">NV.: ${row.level}</span>${escapeHtml(row.activeSkill)}
+                  ${row.isMain ? '<span class="pill" style="margin-left:6px;">PRINCIPAL</span>' : ""}
+                </div>
+                <div class="poe2-skill-meta">
+                  ${row.isMain ? `DPS: ${fmtNum(b.stats ? b.stats.dps : 0)} ➜ ${fmtNum(after)}` : escapeHtml(row.gemType || "Skill")}
+                </div>
+              </div>
+              <div class="poe2-sockets">${socketsHtml}</div>
+            </div>
+          </div>`;
+      }).join("");
+
+      const missingCore = (panel.missingCoreSkillsEnriched || []).map(sk => {
+        const isOn = appState.activeSynergySkills.has(sk.name);
+        return `
+          <div class="toggle-tile ${isOn ? "on" : ""}" onclick="toggleSynergySkill(${JSON.stringify(sk.name)})">
+            <div class="toggle-left">
+              <div class="poe2-skill-icon ${sk.color}" style="width:40px;height:40px;">${sk.sprite ? spriteHtml(sk.sprite, 0.8) : escapeHtml(sk.name.slice(0,2))}</div>
+              <div>
+                <div style="font-weight:700;color:var(--gold-bright);">${escapeHtml(sk.name)}</div>
+                <div class="muted" style="font-size:11px;">${escapeHtml(sk.tagString || sk.gemType)} • +${sk.gainPct}% DPS</div>
+              </div>
+            </div>
+            <span class="toggle-status">${isOn ? "ATIVA ✓" : "ADICIONAR"}</span>
+          </div>`;
+      }).join("");
+
+      container.innerHTML = `
+        <div class="poe2-panel">
+          <div class="poe2-panel-header">
+            <span>I | II</span>
+            <span>Habilidades &amp; Gemas de Reforço</span>
+            <span>Espírito</span>
+          </div>
+          <div class="muted" style="text-align:center; margin-bottom:12px;">
+            Clique nos encaixes com <strong style="color:#f0c368;">aro pontilhado (+%)</strong> para ativar/desativar na simulação de DPS!
+          </div>
+          ${rowsHtml}
+          <div class="poe2-panel-footer">
+            CAPACIDADE DE GEMA DE REFORÇO:
+            <span class="c-str">FOR (${capStr})</span>,
+            <span class="c-dex">DES (${capDex})</span>,
+            <span class="c-int">INT (${capInt})</span>
+          </div>
+        </div>
+        ${missingCore ? `<div class="card" style="margin-top:16px;"><h2>Skills de Sinergia Recomendadas (Clique para Ativar)</h2><div class="toggle-list">${missingCore}</div></div>` : ""}
+      `;
+    }
+
+    // ===== TELA 3: ÁRVORE DE PASSIVAS INTERATIVA + ROTEIRO PASSO-A-PASSO =====
+    function renderPassiveTreeScreen(preserveView = false) {
+      const p = appState.passives;
+      if (!p) return;
+      const mt = p.miniTree || { nodes: [], edges: [], pathOrder: [], stepsDetail: [], targets: [] };
+
+      document.getElementById("treeRouteTitle").textContent = `Árvore de Passivas — Caminho Desejado (${mt.totalNewPoints || 0} próximos pontos)`;
+      document.getElementById("treeTargetsBar").innerHTML = (mt.targets || []).map(t =>
+        `<span class="pill green" style="cursor:pointer;" onclick="focusPassiveNode(${t.id})">★ ${escapeHtml(t.name)} (+${t.points} pts)</span>`
+      ).join("") || `<span class="muted">Clique em qualquer Notable recomendado para traçar a rota</span>`;
+
+      renderMiniTreeSvg(mt, preserveView);
+
+      // Subtab 1: Roteiro passo-a-passo (1..N)
+      const steps = mt.stepsDetail || [];
+      document.getElementById("btnSubRoute").textContent = `Roteiro (${steps.length})`;
+      document.getElementById("sub-route").innerHTML = steps.length
+        ? steps.map(st => `
+          <div class="step-row ${st.isTarget ? "is-target" : ""}">
+            <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+              <div class="step-num">${st.step}</div>
+              <div class="passive-icon-ring small">${st.sprite ? spriteHtml(st.sprite, 0.68) : "★"}</div>
+              <div style="min-width:0;">
+                <div style="font-weight:700; color:${st.isTarget ? "#8dffcb" : "var(--gold-bright)"};">
+                  ${st.isTarget ? "★ " : ""}${escapeHtml(st.name)}
+                </div>
+                <div class="muted" style="font-size:11px;">${escapeHtml((st.stats || []).join(" • ") || "Nó de passagem")}</div>
+              </div>
+            </div>
+            <button onclick="focusPassiveNode(${st.id})" style="padding:4px 8px; font-size:11px; flex-shrink:0;">Focar</button>
+          </div>
+        `).join("")
+        : `<div class="muted">Nenhuma passiva na rota. Clique em um Notable na aba <strong>Recomendadas</strong> ou direto no mapa!</div>`;
+
+      // Subtab 2: Recomendadas + Ascendência
+      const recTreeHtml = (p.recommendedTree || []).map(nd => {
+        const nid = Number(nd.id);
+        const isOn = appState.selectedPassiveIds.has(nid);
+        return `
+          <div class="step-row ${isOn ? "is-target" : ""}" style="flex-direction:column; align-items:stretch;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+              <div style="display:flex; gap:9px; align-items:center; min-width:0;">
+                <div class="passive-icon-ring">${nd.sprite ? spriteHtml(nd.sprite, 0.85) : "★"}</div>
+                <div>
+                  <div style="font-weight:700; color:var(--gold-bright);">${escapeHtml(nd.name)}</div>
+                  <div>
+                    <span class="pill green">${nd.distance ?? "?"} pts</span>
+                    <span class="pill">+${nd.estDpsPct || 6}% DPS</span>
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex; gap:4px; flex-shrink:0;">
+                <button onclick="focusPassiveNode(${nid})" style="padding:4px 7px; font-size:11px;">Focar</button>
+                <button class="${isOn ? "live-on" : ""}" onclick="togglePassiveTarget(${nid})" style="padding:4px 8px; font-size:11px;">${isOn ? "Na Rota ✓" : "+ Rota"}</button>
+              </div>
+            </div>
+            <div style="font-size:11.5px; color:#8ab4f8; margin-top:6px;">${(nd.stats || []).map(s => escapeHtml(s)).join("<br>")}</div>
+          </div>`;
+      }).join("");
+
+      const recAscHtml = (p.recommendedAscendancy || []).map(nd => `
+        <div class="step-row" style="border-color:#7c5927;">
+          <div style="display:flex; gap:9px; align-items:center;">
+            <div class="passive-icon-ring">${nd.sprite ? spriteHtml(nd.sprite, 0.85) : "◆"}</div>
+            <div>
+              <div style="font-weight:700; color:#e0c4ff;">${escapeHtml(nd.name)} <span class="pill purple">${escapeHtml(nd.ascendancyName)}</span></div>
+              <div style="font-size:11px; color:#9ec5ff;">${(nd.stats || []).map(s => escapeHtml(s)).join(" • ")}</div>
+            </div>
+          </div>
+        </div>`).join("");
+
+      document.getElementById("sub-rec").innerHTML = recTreeHtml + (recAscHtml ? `<h3 style="margin:12px 0 8px;">Ascendência</h3>${recAscHtml}` : "");
+
+      // Subtab 3: Alocadas (Manter vs Trocar / Respec)
+      const alloc = p.allocated || [];
+      document.getElementById("btnSubAlloc").textContent = `Alocadas (${alloc.length})`;
+      document.getElementById("sub-alloc").innerHTML = alloc.map(nd => {
+        const nid = Number(nd.id);
+        const isRespec = appState.removedPassiveIds.has(nid);
+        return `
+          <div class="step-row" style="${isRespec ? 'border-color:var(--red); background:rgba(90,22,22,0.2);' : ''}">
+            <div style="display:flex; gap:9px; align-items:center; min-width:0;">
+              <div class="passive-icon-ring small">${nd.sprite ? spriteHtml(nd.sprite, 0.68) : "✓"}</div>
+              <div style="min-width:0;">
+                <div style="font-weight:700; color:var(--gold-bright);">
+                  ${escapeHtml(nd.name)}
+                  ${nd.advice === "swap" ? '<span class="pill red">⚠ Trocar</span>' : '<span class="pill green">✓ Manter</span>'}
+                </div>
+                <div style="font-size:11px; color:#8ab4f8;">${escapeHtml((nd.stats || []).join(" • ") || "Nó inicial")}</div>
+              </div>
+            </div>
+            ${nd.advice !== "start" ? `<button onclick="toggleRespecPassive(${nid})" style="padding:4px 8px; font-size:11px; flex-shrink:0;">${isRespec ? "Desfazer" : "Respec"}</button>` : ""}
+          </div>`;
+      }).join("");
+    }
+
+    function renderMiniTreeSvg(miniTree, preserveView = false) {
+      const svg = document.getElementById("miniTreeSvg");
+      if (!miniTree || !miniTree.nodes || !miniTree.nodes.length) {
+        svg.innerHTML = "";
+        return;
+      }
+      const nodes = miniTree.nodes;
+      const byId = {};
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      nodes.forEach(n => {
+        byId[n.id] = n;
+        if (n.x < minX) minX = n.x;
+        if (n.x > maxX) maxX = n.x;
+        if (n.y < minY) minY = n.y;
+        if (n.y > maxY) maxY = n.y;
+      });
+      const pad = 280;
+      minX -= pad; maxX += pad; minY -= pad; maxY += pad;
+      mtOrigView = { x: minX, y: minY, w: Math.max(500, maxX - minX), h: Math.max(500, maxY - minY) };
+      if (!preserveView || !mtView) {
+        mtView = { ...mtOrigView };
+      }
+
+      const SHEET_W = 1176, SHEET_H = 1606;
+      const glowsSvg = nodes.filter(n => n.isNotable).map(n => {
+        const col = n.state === "target" ? "rgba(77,227,156,0.22)" : (n.state === "allocated" ? "rgba(223,192,131,0.22)" : "rgba(120,100,70,0.08)");
+        return `<circle cx="${n.x}" cy="${n.y}" r="145" fill="${col}" filter="url(#mtBlur)" />`;
+      }).join("");
+
+      const edgesSvg = (miniTree.edges || []).map(e => {
+        const a = byId[e.a], b = byId[e.b];
+        if (!a || !b) return "";
+        if (e.type === "allocated") {
+          return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#8c5f1e" stroke-width="26" stroke-linecap="round" opacity="0.55" />
+                  <line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#f3d285" stroke-width="13" stroke-linecap="round" opacity="0.98" />`;
+        }
+        if (e.type === "path") {
+          return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#1c6e4b" stroke-width="24" stroke-linecap="round" opacity="0.55" />
+                  <line class="mt-edge-path" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#52f2a8" stroke-width="12" stroke-dasharray="36 20" stroke-linecap="round" opacity="0.98" />`;
+        }
+        return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#443a2b" stroke-width="9" opacity="0.65" />`;
+      }).join("");
+
+      const clipsArr = [];
+      const nodesSvg = nodes.map(n => {
+        const r = n.isNotable ? 58 : 34;
+        let fill = "#14110d", stroke = "#5e4c34", sw = 9, imgOpacity = 0.58;
+        let statusTxt = "Clique para traçar rota até este nó!";
+        if (n.state === "allocated") {
+          fill = "#24190a"; stroke = "#f3cf7a"; sw = 13; imgOpacity = 1.0;
+          statusTxt = "✓ Já alocada (clique para simular Respec)";
+        } else if (n.state === "removed") {
+          fill = "#381212"; stroke = "#e85d56"; sw = 13; imgOpacity = 0.6;
+          statusTxt = "⚠ Marcada para Respec (clique para manter)";
+        } else if (n.state === "target") {
+          fill = "#0c2b1e"; stroke = "#69ffbb"; sw = 16; imgOpacity = 1.0;
+          statusTxt = `★ ALVO NA ROTA — Passo #${n.step} (clique para remover)`;
+        } else if (n.state === "path") {
+          fill = "#0c2218"; stroke = "#4de39c"; sw = 12; imgOpacity = 0.95;
+          statusTxt = `➜ Passo #${n.step} do caminho desejado`;
+        }
+
+        let iconSvg = "";
+        if (n.sprite && n.sprite.w > 0) {
+          const cid = `mtc_${n.id}`;
+          const ir = r - 6;
+          clipsArr.push(`<clipPath id="${cid}"><circle cx="${n.x}" cy="${n.y}" r="${ir}" /></clipPath>`);
+          const scale = (ir * 2.08) / n.sprite.w;
+          const ix = (n.x - ir * 1.04) - n.sprite.x * scale;
+          const iy = (n.y - ir * 1.04) - n.sprite.y * scale;
+          iconSvg = `<image href="/pob-assets/skills.webp" x="${ix.toFixed(1)}" y="${iy.toFixed(1)}" width="${(SHEET_W * scale).toFixed(1)}" height="${(SHEET_H * scale).toFixed(1)}" clip-path="url(#${cid})" opacity="${imgOpacity}" />`;
+        }
+
+        let label = "";
+        if (n.state === "target") {
+          label = `
+            <rect x="${n.x - 240}" y="${n.y - r - 96}" width="480" height="76" rx="14" fill="rgba(8,14,12,0.9)" stroke="#4de39c" stroke-width="5" />
+            <text x="${n.x}" y="${n.y - r - 42}" text-anchor="middle" fill="#8dffcb" font-size="50" font-weight="800" font-family="Cinzel, Georgia, serif">${escapeHtml(n.name)}</text>`;
+        }
+        let stepBadge = "";
+        if (n.step) {
+          const bx = n.x + r * 0.72, by = n.y - r * 0.72;
+          stepBadge = `<circle cx="${bx}" cy="${by}" r="26" fill="#0d3b27" stroke="#52f2a8" stroke-width="5" />
+                       <text x="${bx}" y="${by + 13}" text-anchor="middle" fill="#ffffff" font-size="36" font-weight="800">${n.step}</text>`;
+        }
+        const outerOrnament = n.isNotable
+          ? `<circle cx="${n.x}" cy="${n.y}" r="${r + 9}" fill="none" stroke="${stroke}" stroke-width="4" opacity="0.55" />`
+          : "";
+
+        return `
+          <g class="mt-node"
+             data-nid="${n.id}" data-state="${n.state}"
+             data-tt-title="${escapeHtml(n.name)}"
+             data-tt-tags="${escapeHtml(statusTxt)}"
+             data-tt-desc="${escapeHtml((n.stats || []).join('<br>') || 'Nó de passagem')}"
+             data-tt-gain="${escapeHtml(n.estDpsPct ? ('Ganho estimado: +' + n.estDpsPct + '% DPS') : '')}"
+             onclick="handleTreeNodeClick(${n.id}, '${n.state}')"
+             onmouseenter="triggerSlotTooltip(event, this)"
+             onmousemove="movePoE2Tooltip(event)"
+             onmouseleave="hidePoE2Tooltip()">
+            ${outerOrnament}
+            <circle class="mt-ring" cx="${n.x}" cy="${n.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />
+            ${iconSvg}
+            ${stepBadge}
+            ${label}
+          </g>`;
+      }).join("");
+
+      svg.innerHTML = `
+        <defs>
+          <filter id="mtBlur"><feGaussianBlur stdDeviation="38" /></filter>
+          ${clipsArr.join("")}
+        </defs>
+        ${glowsSvg}
+        ${edgesSvg}
+        ${nodesSvg}
+      `;
+      applyMtView();
+      bindMiniTreePanZoom();
+    }
+
+    function handleTreeNodeClick(nid, state) {
+      if (state === "allocated" || state === "removed") {
+        toggleRespecPassive(nid);
+      } else {
+        togglePassiveTarget(nid);
+      }
+    }
+
+    function focusPassiveNode(nid) {
+      const nd = nodeIndex.get(Number(nid));
+      if (!nd || nd.x === undefined) return;
+      switchScreen("scr-tree");
+      const w = 1350, h = 1150;
+      mtView = { x: nd.x - w / 2, y: nd.y - h / 2, w, h };
+      applyMtView();
+    }
+
+    function applyMtView() {
+      const svg = document.getElementById("miniTreeSvg");
+      if (svg && mtView) svg.setAttribute("viewBox", `${mtView.x} ${mtView.y} ${mtView.w} ${mtView.h}`);
+    }
+
+    function resetMiniTreeZoom() {
+      if (!mtOrigView) return;
+      mtView = { ...mtOrigView };
+      applyMtView();
+    }
+
+    function bindMiniTreePanZoom() {
+      const svg = document.getElementById("miniTreeSvg");
+      if (!svg || svg.dataset.bound) return;
+      svg.dataset.bound = "1";
+      let dragging = false, moved = false, startX = 0, startY = 0;
+
+      svg.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        if (!mtView || !mtOrigView) return;
+        const factor = e.deltaY > 0 ? 1.15 : 0.87;
+        const rect = svg.getBoundingClientRect();
+        const mx = (e.clientX - rect.left) / rect.width;
+        const my = (e.clientY - rect.top) / rect.height;
+        const newW = Math.max(450, Math.min(mtOrigView.w * 2.8, mtView.w * factor));
+        const newH = Math.max(450, Math.min(mtOrigView.h * 2.8, mtView.h * factor));
+        mtView.x += (mtView.w - newW) * mx;
+        mtView.y += (mtView.h - newH) * my;
+        mtView.w = newW;
+        mtView.h = newH;
+        applyMtView();
+      }, { passive: false });
+
+      svg.addEventListener("mousedown", (e) => {
+        dragging = true; moved = false; startX = e.clientX; startY = e.clientY;
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (!dragging || !mtView) return;
+        if (Math.abs(e.clientX - startX) > 3 || Math.abs(e.clientY - startY) > 3) moved = true;
+        const rect = svg.getBoundingClientRect();
+        mtView.x -= (e.clientX - startX) * (mtView.w / rect.width);
+        mtView.y -= (e.clientY - startY) * (mtView.h / rect.height);
+        startX = e.clientX; startY = e.clientY;
+        applyMtView();
+      });
+      window.addEventListener("mouseup", () => { dragging = false; });
+    }
+
+    async function searchPassivesNow() {
+      const q = document.getElementById("treeSearchInput").value.trim();
+      const box = document.getElementById("treeSearchResults");
+      if (!q) { box.innerHTML = ""; return; }
+      try {
+        const res = await fetch("/api/search-passives", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: q, allocatedIds: (appState.build && appState.build.passiveNodes) || [] })
+        });
+        const data = await res.json();
+        const results = data.results || [];
+        results.forEach(n => nodeIndex.set(Number(n.id), n));
+        box.innerHTML = results.length
+          ? `<div style="display:flex;gap:6px;flex-wrap:wrap;">${results.slice(0, 8).map(n => `
+              <button style="padding:4px 9px;font-size:11px;" onclick="addSearchedPassive(${n.id})">
+                ${n.isNotable ? "★ " : ""}${escapeHtml(n.name)} (${n.distance ?? "?"} pts)
+              </button>`).join("")}</div>`
+          : `<div class="muted">Nenhuma passiva encontrada para "${escapeHtml(q)}".</div>`;
+      } catch (err) {
+        showMsg("Erro na busca: " + err.message, true);
+      }
+    }
+
+    async function addSearchedPassive(nid) {
+      nid = Number(nid);
+      appState.selectedPassiveIds.add(nid);
+      renderSimulatorAndToggles();
+      await recomputePassiveRoute();
+      focusPassiveNode(nid);
+    }
+
+    // ===== TELA 4: BUILDS META & POB VS POB =====
+    function renderMetaScreen() {
+      const b = appState.build;
+      const matches = appState.metaMatches || [];
+      document.getElementById("metaMatchesContainer").innerHTML = matches.slice(0, 4).map((m, idx) => {
+        const meta = m.meta;
+        const stagesHtml = meta.progression.map((st, sIdx) => `
+          <div class="stage ${sIdx === m.currentStageIndex ? "current" : ""}">
+            <strong style="color:var(--gold);display:block;margin-bottom:4px;">${escapeHtml(st.stage)} ${sIdx === m.currentStageIndex ? "← Você está aqui" : ""}</strong>
+            <div>${escapeHtml(st.focus)}</div>
+          </div>`).join("");
+        return `
+          <div class="match-card ${idx === appState.selectedMetaIndex ? "top" : ""}">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div>
+                <h3 style="margin:0; font-size:15px;">${idx === 0 ? "★ " : ""}${escapeHtml(meta.name)} <span class="pill purple">Tier ${meta.tier}</span></h3>
+                <div class="muted">${escapeHtml(meta.playstyle)}</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="pill green" style="font-size:13px;">${m.matchPct}% Match</span>
+                <button class="primary" onclick="applyMetaPlan(${idx})">Aplicar Plano desta Build</button>
+              </div>
+            </div>
+            <div style="margin:8px 0;">
+              ${m.reasons.map(r => `<span class="pill">${escapeHtml(r)}</span>`).join("")}
+            </div>
+            <div class="stage-list">${stagesHtml}</div>
+            <div class="muted" style="margin-top:8px;"><strong>Prioridade na Arma:</strong> ${meta.weaponPriorities.join(" • ")}</div>
+            <div style="margin-top:8px;">
+              <a href="${meta.links.poeNinja}" target="_blank" style="color:var(--blue);margin-right:12px;font-size:12px;">poe.ninja ↗</a>
+              <a href="${meta.links.maxroll}" target="_blank" style="color:var(--blue);margin-right:12px;font-size:12px;">Maxroll ↗</a>
+              <a href="${meta.links.mobalytics}" target="_blank" style="color:var(--blue);font-size:12px;">Mobalytics ↗</a>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function applyMetaPlan(metaIdx) {
+      appState.selectedMetaIndex = metaIdx;
+      setAllRecommendations(true);
+      switchScreen("scr-char");
+      showMsg(`Plano da build <strong>${escapeHtml(appState.metaMatches[metaIdx].meta.name)}</strong> aplicado no seu Simulador!`);
+    }
+
+    async function compareWithInternetPob() {
+      if (!appState.build) return showMsg("Carregue uma build primeiro.", true);
+      const targetCode = document.getElementById("targetPobInput").value.trim();
+      if (!targetCode) return showMsg("Cole o código PoB ou link pobb.in.", true);
+      try {
+        const res = await fetch("/api/compare-pob", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ localBuild: appState.build, targetCode })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Erro ao comparar");
+        const c = data.comparison, t = data.targetBuild;
+        document.getElementById("pobCompareResult").innerHTML = `
+          <div class="match-card top">
+            <h3>Sua Build vs ${escapeHtml(t.ascendancy)} (${escapeHtml(t.mainSkill)}) — ${c.matchPct}% Aderência</h3>
+            <div class="muted">Árvore: <strong>${c.treeOverlapPct}% igual</strong> (${c.sharedNodesCount} nós iguais, ${c.missingNodesCount} faltando) • DPS Alvo: ${fmtNum(c.dpsComparison.targetDps)}</div>
+            <div style="margin-top:8px;"><strong>Suportes faltando:</strong> ${c.missingSupports.map(s => `<span class="pill red">${escapeHtml(s)}</span>`).join("") || '<span class="pill green">Todos batem!</span>'}</div>
+          </div>`;
+      } catch (err) {
+        showMsg(err.message, true);
+      }
+    }
+
+    // ===== TELA 5: ARSENAL CTRL+C =====
+    async function analyzePastedItem() {
+      const text = document.getElementById("itemPasteInput").value.trim();
+      if (!text) return showMsg("Cole o texto de uma arma copiada com Ctrl+C.", true);
+      try {
+        const res = await fetch("/api/analyze-item", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text,
+            currentWeapon: appState.build ? appState.build.primaryWeapon : null,
+            currentSupports: appState.build ? appState.build.mainSupports : []
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Erro ao analisar item");
+        const it = data.item, rec = data.recommendations, delta = data.deltaVsCurrent;
+        const deltaHtml = delta ? `<span class="pill ${delta.diffPct >= 0 ? "green" : "red"}">${delta.diffPct >= 0 ? "+" : ""}${delta.diffPct}% vs sua arma</span>` : "";
+        document.getElementById("itemAnalysisResult").innerHTML = `
+          <div class="card">
+            <h2><span>${escapeHtml(it.name || "Arma")} (${escapeHtml(it.base)})</span>${deltaHtml}</h2>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+              <span class="pill">Total DPS: ${fmtNum(it.totalDps)}</span>
+              <span class="pill">pDPS: ${fmtNum(it.pDps)}</span>
+              <span class="pill blue">eDPS: ${fmtNum(it.eDps)}</span>
+              <span class="pill">APS: ${it.aps} • Crit: ${it.crit}%</span>
+            </div>
+            <h3>Melhores Skills para Esta Arma</h3>
+            ${(rec.recommendedSkills || []).map(sk => `
+              <div class="match-card">
+                <strong>${escapeHtml(sk.skill)}</strong> (+ ${escapeHtml(sk.bossSkill)}) <span class="pill green">${sk.matchScore}% Sinergia</span>
+                <div style="margin-top:6px;">${sk.idealSupports.map(s => `<span class="pill blue">${escapeHtml(s.name)} (+${Math.round((s.mult - 1) * 100)}%)</span>`).join("")}</div>
+              </div>`).join("")}
+          </div>`;
+      } catch (err) {
+        showMsg(err.message, true);
+      }
+    }
+
+    async function readClipboardNow() {
+      const res = await fetch("/api/clipboard");
+      const data = await res.json();
+      if (!data.looksLikeItem) return showMsg("O clipboard atual não é um item do PoE 2.", true);
+      document.getElementById("itemPasteInput").value = data.raw;
+      await analyzePastedItem();
+    }
+
+    function toggleLiveClipboard() {
+      const btn = document.getElementById("liveClipBtn");
+      if (liveClipTimer) {
+        clearInterval(liveClipTimer);
+        liveClipTimer = null;
+        btn.classList.remove("live-on");
+        btn.textContent = "Ctrl+C: OFF";
+        return;
+      }
+      btn.classList.add("live-on");
+      btn.textContent = "Ctrl+C: ON";
+      liveClipTimer = setInterval(async () => {
+        try {
+          const res = await fetch("/api/clipboard");
+          const data = await res.json();
+          if (data.looksLikeItem && data.raw && data.raw !== lastClipboardRaw) {
+            lastClipboardRaw = data.raw;
+            document.getElementById("itemPasteInput").value = data.raw;
+            switchScreen("scr-weapon");
+            await analyzePastedItem();
+            showMsg("Nova arma capturada automaticamente via Ctrl+C!");
+          }
+        } catch (_) {}
+      }, 1800);
+    }
+
+    function loadSampleWeapon() {
+      document.getElementById("itemPasteInput").value = `Item Class: Daggers\nRarity: Rare\nNightfang\nCinquedea\n--------\nPhysical Damage: 72-138\nCritical Hit Chance: 10.5%\nAttacks per Second: 1.68\n--------\n110% increased Physical Damage\n22% increased Attack Speed\n+2.8% to Critical Hit Chance`;
+      analyzePastedItem();
+    }
+
+    async function loadDemoBuild() {
+      const demoXml = `<?xml version="1.0" encoding="UTF-8"?>\n<PathOfBuilding2><Build level="72" className="Ranger" ascendClassName="Deadeye" mainSocketGroup="1"><PlayerStat stat="FullDPS" value="48250"/><PlayerStat stat="Life" value="1890"/><PlayerStat stat="EnergyShield" value="420"/><PlayerStat stat="Mana" value="620"/><PlayerStat stat="FireResist" value="75"/><PlayerStat stat="ColdResist" value="75"/><PlayerStat stat="LightningResist" value="75"/></Build><Tree activeSpec="1"><Spec nodes="101,102,103"/></Tree><Skills activeSkillSet="1"><SkillSet id="1"><Skill enabled="true"><Gem nameSpec="Lightning Arrow" level="17" enabled="true" isSupport="false"/><Gem nameSpec="Martial Tempo" level="17" enabled="true" isSupport="true"/></Skill></SkillSet></Skills><Items activeItemSet="1"><Item id="1">Item Class: Bows\nRarity: Rare\nViper String\nDualstring Bow\n--------\nPhysical Damage: 75-140\nElemental Damage: 12-190 (lightning)\nAttacks per Second: 1.42</Item><ItemSet id="1"><Slot name="Weapon 1" itemId="1"/></ItemSet></Items></PathOfBuilding2>`;
+      document.getElementById("localPobInput").value = demoXml;
+      await importLocalPobCode();
+    }
+
+    // Atalhos de teclado 1-5 estilo menu do jogo
+    window.addEventListener("keydown", (e) => {
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+      const map = { "1": "scr-char", "2": "scr-skills", "3": "scr-tree", "4": "scr-meta", "5": "scr-weapon" };
+      if (map[e.key]) switchScreen(map[e.key]);
+    });
+
+    refreshStatus(true);
+    setInterval(() => refreshStatus(false), 4000);
+  </script>
+  <script src="/static/app_enhancements.js"></script>
+</body>
+</html>
