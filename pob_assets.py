@@ -841,18 +841,18 @@ class PoB2AssetStore:
                 key = "critical" if a == "crit" else a
                 weights[key] = max(weights.get(key, 0.0), 3.2)
 
-        # Ascendências ligadas à classe do jogador
+        # Ascendências ligadas à classe do jogador (100% alinhado com TreeData/1_0/tree.lua)
         class_asc_map = {
             "shadow": {"assassin", "infiltrator"},
             "ranger": {"deadeye", "pathfinder"},
-            "monk": {"invoker", "acolyte of chayula"},
-            "sorceress": {"stormweaver", "chronomancer"},
-            "mercenary": {"witchhunter", "gemling legionnaire"},
+            "monk": {"invoker", "acolyte of chayula", "martial artist"},
+            "sorceress": {"stormweaver", "chronomancer", "disciple of varashta"},
+            "mercenary": {"witchhunter", "gemling legionnaire", "tactician"},
             "warrior": {"titan", "warbringer", "smith of kitava"},
-            "witch": {"infernalist", "blood mage", "lich"},
-            "huntress": {"amazon", "ritualist"},
+            "witch": {"infernalist", "blood mage", "lich", "abyssal lich"},
+            "huntress": {"amazon", "ritualist", "spirit walker"},
             "druid": {"shaman", "oracle"},
-            "duelist": {"gladiator", "slayer"},
+            "duelist": {"master at arms", "knight"},
         }
         target_ascs = {ascendancy.lower()} if ascendancy and ascendancy.lower() != class_name.lower() else class_asc_map.get(class_name.lower(), set())
 

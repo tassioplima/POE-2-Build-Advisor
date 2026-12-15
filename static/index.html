@@ -785,6 +785,7 @@
 
     let liveClipTimer = null;
     let lastClipboardRaw = "";
+    let lastSeenClientLevel = null;
     let mtView = null;
     let mtOrigView = null;
     const nodeIndex = new Map();
@@ -1060,13 +1061,19 @@
           const latest = data.localBuilds[0];
           if (autoLoadLatest && !appState.loadedPath) {
             await loadLocalFile(latest.path, latest.modified, true);
-          } else if (appState.loadedPath && latest.path === appState.loadedPath && latest.modified > appState.loadedMtime + 0.5) {
+          } else if (appState.loadedPath && latest.modified > appState.loadedMtime + 1.0) {
+            const switched = latest.path !== appState.loadedPath;
             await loadLocalFile(latest.path, latest.modified, true);
-            showMsg(`Build <strong>${escapeHtml(latest.name)}</strong> atualizada automaticamente após salvar no PoB 2!`);
+            showMsg(switched
+              ? `Personagem alternado automaticamente para <strong>${escapeHtml(latest.name)}</strong> após salvar no PoB 2!`
+              : `Build <strong>${escapeHtml(latest.name)}</strong> atualizada automaticamente após salvar no PoB 2!`);
           }
         }
-        if (lg.latestLevel && appState.build && lg.latestLevel > appState.build.level) {
-          showMsg(`Você subiu para o <strong>Nível ${lg.latestLevel}</strong> no Path of Exile 2! Importe + <code>Ctrl+S</code> no PoB 2 para atualizar automaticamente.`);
+        if (lg.latestLevel) {
+          if (lastSeenClientLevel !== null && lg.latestLevel > lastSeenClientLevel && (!appState.build || lg.latestLevel > appState.build.level)) {
+            showMsg(`Você subiu para o <strong>Nível ${lg.latestLevel}</strong> no Path of Exile 2! Importe + <code>Ctrl+S</code> no PoB 2 para atualizar automaticamente.`);
+          }
+          lastSeenClientLevel = lg.latestLevel;
         }
       } catch (err) {
         showMsg("Erro ao conectar no servidor local: " + err.message, true);
