@@ -448,19 +448,42 @@
 
     /* ===== TOOLTIP & MODAL ===== */
     #poe2Tooltip {
-      position: fixed; display: none; z-index: 9999; max-width: 350px;
-      background: linear-gradient(180deg, #191511 0%, #0a0908 100%);
-      border: 2px solid #8a6c3e; border-radius: 5px; padding: 10px 12px;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.92); pointer-events: none;
+      position: fixed; display: none; z-index: 9999; max-width: 450px; min-width: 270px;
+      background: linear-gradient(180deg, #16120e 0%, #090807 100%);
+      border: 2px solid #8a6c3e; border-radius: 5px; padding: 10px 13px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.94); pointer-events: none;
       color: #e6dcc8; font-size: 12px;
     }
     #poe2Tooltip .tt-title {
       font-family: 'Cinzel', Georgia, serif; font-size: 14px; font-weight: 700; color: #f3d594;
-      border-bottom: 1px solid #3c3020; padding-bottom: 5px; margin-bottom: 6px;
+      border-bottom: 1px solid #3c3020; padding-bottom: 5px; margin-bottom: 6px; text-align: center;
     }
-    #poe2Tooltip .tt-tags { color: #b5a68e; font-size: 11px; margin-bottom: 5px; }
-    #poe2Tooltip .tt-mod { color: #84b9ff; line-height: 1.38; }
-    #poe2Tooltip .tt-gain { color: #5ce68a; font-weight: 700; margin-top: 6px; }
+    #poe2Tooltip .tt-title.rare { color: var(--rare); }
+    #poe2Tooltip .tt-title.magic { color: var(--magic); }
+    #poe2Tooltip .tt-title.unique { color: #ff8c3a; }
+    #poe2Tooltip .tt-tags { color: #b5a68e; font-size: 11px; margin-bottom: 6px; text-align: center; }
+    #poe2Tooltip .tt-specs {
+      text-align: center; font-size: 11.5px; color: #dfd3bf; line-height: 1.4;
+      border-bottom: 1px solid #35291a; padding-bottom: 6px; margin-bottom: 6px;
+    }
+    #poe2Tooltip .tt-mod { color: #84b9ff; line-height: 1.4; text-align: center; }
+    #poe2Tooltip .tt-affix-row {
+      display: grid; grid-template-columns: 68px 1fr auto; gap: 8px; align-items: baseline;
+      padding: 3px 0; border-bottom: 1px solid rgba(70,56,36,0.35); text-align: left;
+    }
+    #poe2Tooltip .tt-affix-badge {
+      font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px;
+      padding: 1px 5px; border-radius: 3px; text-align: center;
+    }
+    .tt-affix-badge.prefixo { background: rgba(90,169,255,0.16); color: #8ec5ff; border: 1px solid rgba(90,169,255,0.4); }
+    .tt-affix-badge.sufixo { background: rgba(194,157,255,0.16); color: #d1b3ff; border: 1px solid rgba(194,157,255,0.4); }
+    .tt-affix-badge.implicito { background: rgba(212,166,87,0.18); color: #f4d694; border: 1px solid rgba(212,166,87,0.45); }
+    #poe2Tooltip .tt-tier { font-size: 10px; color: #9c8f7a; font-weight: 700; }
+    #poe2Tooltip .tt-gain { color: #5ce68a; font-weight: 700; margin-top: 6px; text-align: center; }
+    #poe2Tooltip .tt-alt-hint {
+      margin-top: 7px; padding-top: 5px; border-top: 1px solid #2e2417;
+      text-align: center; font-size: 10.5px; color: #9c8f7a;
+    }
 
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 9000;
@@ -522,7 +545,13 @@
       <div class="grid-personagem">
         <div>
           <div class="card">
-            <h2><span>Equipamento Atual</span><span class="muted" id="gearCountBadge"></span></h2>
+            <h2>
+              <span>Equipamento Atual</span>
+              <span style="display:flex;align-items:center;gap:8px;">
+                <button type="button" id="altInspectBtn" onclick="toggleAltInspectMode()" style="padding:3px 8px;font-size:10.5px;" title="Ou segure a tecla ALT enquanto passa o mouse nos itens">[ALT] Inspecionar: OFF</button>
+                <span class="muted" id="gearCountBadge" style="font-size:11.5px;"></span>
+              </span>
+            </h2>
             <div class="paperdoll" id="paperdollGrid"></div>
             <div class="muted" style="text-align:center; margin-top:8px; font-size:11px;">
               Passe o mouse sobre qualquer item para ver atributos completos. Slots em vermelho estão vazios.
@@ -765,8 +794,46 @@
       return `<span class="passive-sprite" style="width:${sprite.w}px;height:${sprite.h}px;background-position:-${sprite.x}px -${sprite.y}px;transform:scale(${scale});"></span>`;
     }
 
-    // ===== TOOLTIP FLUTUANTE =====
+    // ===== TOOLTIP FLUTUANTE + MODO [ALT] INSPECIONAR =====
+    let altInspectHeld = false;
+    let altInspectLocked = false;
+    let activeHoverSlot = null;
+
+    function isInspectModeActive() {
+      return altInspectHeld || altInspectLocked;
+    }
+
+    function toggleAltInspectMode() {
+      altInspectLocked = !altInspectLocked;
+      const btn = document.getElementById("altInspectBtn");
+      if (btn) {
+        btn.classList.toggle("live-on", altInspectLocked);
+        btn.textContent = altInspectLocked ? "[ALT] Inspecionar: ON" : "[ALT] Inspecionar: OFF";
+      }
+      if (activeHoverSlot) renderGearTooltip(activeHoverSlot.evt, activeHoverSlot.slotKey, activeHoverSlot.artUrl);
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Alt" && !altInspectHeld) {
+        altInspectHeld = true;
+        if (activeHoverSlot) {
+          e.preventDefault();
+          renderGearTooltip(activeHoverSlot.evt, activeHoverSlot.slotKey, activeHoverSlot.artUrl);
+        }
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "Alt" && altInspectHeld) {
+        altInspectHeld = false;
+        if (activeHoverSlot) {
+          renderGearTooltip(activeHoverSlot.evt, activeHoverSlot.slotKey, activeHoverSlot.artUrl);
+        }
+      }
+    });
+    window.addEventListener("blur", () => { altInspectHeld = false; });
+
     function showPoE2Tooltip(evt, title, tags, desc, gainText, imgUrl = "") {
+      activeHoverSlot = null;
       const tt = document.getElementById("poe2Tooltip");
       tt.innerHTML = `
         ${imgUrl ? `<div style="text-align:center;margin-bottom:6px;"><img src="${escapeHtml(imgUrl)}" style="max-height:76px;max-width:110px;object-fit:contain;filter:drop-shadow(0 4px 10px #000);" onerror="this.parentElement.style.display='none'" /></div>` : ""}
@@ -778,7 +845,93 @@
       tt.style.display = "block";
       movePoE2Tooltip(evt);
     }
+
+    function renderGearTooltip(evt, slotKey, artUrl) {
+      const tt = document.getElementById("poe2Tooltip");
+      const slMeta = GEAR_SLOTS.find(s => s.key === slotKey) || { label: slotKey };
+      const it = appState.build && appState.build.equipped ? appState.build.equipped[slotKey] : null;
+      if (!it) {
+        tt.innerHTML = `
+          <div class="tt-title">${escapeHtml(slMeta.label)} (Vazio)</div>
+          <div class="tt-tags">Nenhum item equipado neste slot</div>
+          <div class="tt-mod">Equipe qualquer item mágico ou raro no jogo para ganhar Vida, Resistências ou DPS.</div>
+        `;
+        tt.style.display = "block";
+        movePoE2Tooltip(evt);
+        return;
+      }
+
+      const rar = (it.rarity || "Normal").toLowerCase();
+      const rarCls = ["rare", "magic", "unique"].includes(rar) ? rar : "";
+      const inspectOn = isInspectModeActive();
+      const title = `${it.name}${it.base && it.base !== it.name ? "<br><span style='font-size:12px;opacity:.9;'>" + escapeHtml(it.base) + "</span>" : ""}`;
+
+      // Specs técnicas (iLvl, LevelReq, Arma / Defesas)
+      const specLines = [];
+      const metaBits = [it.weaponType || it.itemClass || slMeta.label];
+      if (it.itemLevel) metaBits.push(`Nível do Item ${it.itemLevel}`);
+      if (it.levelReq) metaBits.push(`Requer Nv. ${it.levelReq}`);
+      if (it.quality) metaBits.push(`Qualidade +${it.quality}%`);
+      specLines.push(escapeHtml(metaBits.join(" • ")));
+
+      if (it.totalDps > 0) {
+        specLines.push(
+          `Dano Físico: <span style="color:#8ec5ff">${fmtNum(it.physMin)}–${fmtNum(it.physMax)}</span> • Crit: <strong>${it.crit}%</strong> • APS: <strong>${it.aps}</strong>`
+        );
+      }
+      const defs = it.defenses || {};
+      const defBits = [];
+      if (defs.armour > 0) defBits.push(`Armadura: ${defs.armour}`);
+      if (defs.evasion > 0) defBits.push(`Evasão: ${defs.evasion}`);
+      if (defs.energyShield > 0) defBits.push(`Energy Shield: ${defs.energyShield}`);
+      if (defBits.length) specLines.push(escapeHtml(defBits.join(" • ")));
+      if (inspectOn && (it.sockets || it.rune)) {
+        specLines.push(escapeHtml(`Encaixes: ${it.sockets || "—"} ${it.rune ? "• Runa: " + it.rune : ""}`));
+      }
+
+      const detailed = Array.isArray(it.detailedMods) && it.detailedMods.length
+        ? it.detailedMods
+        : (it.mods || []).map(m => ({ text: m, affix: "Mod", tier: "" }));
+
+      let modsBlock = "";
+      if (inspectOn) {
+        const imps = detailed.filter(d => d.affix === "Implícito");
+        const exps = detailed.filter(d => d.affix !== "Implícito");
+        const renderRow = (d) => {
+          const cls = d.affix === "Prefixo" ? "prefixo" : (d.affix === "Sufixo" ? "sufixo" : "implicito");
+          return `
+            <div class="tt-affix-row">
+              <span class="tt-affix-badge ${cls}">${escapeHtml(d.affix)}</span>
+              <span style="color:${d.affix === 'Implícito' ? '#f4d694' : '#84b9ff'};">${escapeHtml(d.text)}</span>
+              <span class="tt-tier">${escapeHtml(d.tier || "")}</span>
+            </div>`;
+        };
+        modsBlock = `
+          ${imps.length ? `<div style="margin-bottom:6px;">${imps.map(renderRow).join("")}</div>` : ""}
+          ${exps.length ? exps.map(renderRow).join("") : `<div class="tt-mod">Sem modificadores explícitos</div>`}
+        `;
+      } else {
+        modsBlock = `<div class="tt-mod">${(it.mods || []).map(m => escapeHtml(m)).join("<br>") || "Item comum sem modificadores"}</div>`;
+      }
+
+      const dpsLine = it.totalDps > 0
+        ? `DPS: ${fmtNum(it.totalDps)} (pDPS ${fmtNum(it.pDps)} | eDPS ${fmtNum(it.eDps)})${it.dpsEstimated ? " • est." : ""}`
+        : "";
+
+      tt.innerHTML = `
+        ${artUrl ? `<div style="text-align:center;margin-bottom:6px;"><img src="${escapeHtml(artUrl)}" style="max-height:76px;max-width:110px;object-fit:contain;filter:drop-shadow(0 4px 10px #000);" onerror="this.parentElement.style.display='none'" /></div>` : ""}
+        <div class="tt-title ${rarCls}">${title}</div>
+        <div class="tt-specs">${specLines.join("<br>")}</div>
+        ${modsBlock}
+        ${dpsLine ? `<div class="tt-gain">${escapeHtml(dpsLine)}</div>` : ""}
+        <div class="tt-alt-hint">${inspectOn ? "Modo [ALT] Inspecionar ativo (Prefixos / Sufixos / iLvl)" : "Segure [ALT] para ver Prefixos, Sufixos, Implícitos e iLvl"}</div>
+      `;
+      tt.style.display = "block";
+      movePoE2Tooltip(evt);
+    }
+
     function movePoE2Tooltip(evt) {
+      if (activeHoverSlot) activeHoverSlot.evt = evt;
       const tt = document.getElementById("poe2Tooltip");
       if (tt.style.display !== "block") return;
       const x = Math.min(window.innerWidth - tt.offsetWidth - 16, evt.clientX + 16);
@@ -787,6 +940,7 @@
       tt.style.top = Math.max(8, y) + "px";
     }
     function hidePoE2Tooltip() {
+      activeHoverSlot = null;
       document.getElementById("poe2Tooltip").style.display = "none";
     }
 
@@ -1007,12 +1161,9 @@
 
         return `
           <div class="slot-box ${sl.pos} ${rarClass}"
-               data-tt-title="${escapeHtml(title)}"
-               data-tt-tags="${escapeHtml(tags)}"
-               data-tt-desc="${escapeHtml(modsHtml)}"
-               data-tt-gain="${escapeHtml(dpsLine)}"
-               data-tt-img="${escapeHtml(artUrl)}"
-               onmouseenter="triggerSlotTooltip(event, this)"
+               data-slot-key="${escapeHtml(sl.key)}"
+               data-art-url="${escapeHtml(artUrl)}"
+               onmouseenter="hoverGearSlot(event, this)"
                onmousemove="movePoE2Tooltip(event)"
                onmouseleave="hidePoE2Tooltip()">
             <img class="slot-icon" src="${escapeHtml(it ? artUrl : fallbackUrl)}" onerror="this.onerror=null;this.src='${escapeHtml(fallbackUrl)}'" alt="${escapeHtml(sl.label)}" />
@@ -1033,6 +1184,11 @@
           </div>
         </div>
       `).join("");
+    }
+
+    function hoverGearSlot(evt, el) {
+      activeHoverSlot = { evt, slotKey: el.dataset.slotKey, artUrl: el.dataset.artUrl || "" };
+      renderGearTooltip(evt, activeHoverSlot.slotKey, activeHoverSlot.artUrl);
     }
 
     function triggerSlotTooltip(evt, el) {

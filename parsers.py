@@ -333,6 +333,10 @@ def parse_item_text(raw_text: str) -> dict[str, Any]:
         "weaponType": None,
         "quality": 0,
         "itemLevel": 0,
+        "levelReq": 0,
+        "implicitsCount": 0,
+        "sockets": "",
+        "rune": "",
         "physMin": 0.0,
         "physMax": 0.0,
         "fireMin": 0.0,
@@ -453,6 +457,28 @@ def parse_item_text(raw_text: str) -> dict[str, Any]:
             item["itemLevel"] = int(m.group(1))
             continue
 
+        m = re.match(r"^LevelReq:\s*(\d+)", line)
+        if m:
+            item["levelReq"] = int(m.group(1))
+            continue
+
+        m = re.match(r"^Implicits:\s*(\d+)", line)
+        if m:
+            item["implicitsCount"] = int(m.group(1))
+            continue
+
+        m = re.match(r"^Sockets:\s*(.+)$", line)
+        if m:
+            item["sockets"] = m.group(1).strip()
+            continue
+
+        m = re.match(r"^Rune:\s*(.+)$", line)
+        if m:
+            val = m.group(1).strip()
+            if val.lower() != "none":
+                item["rune"] = val
+            continue
+
         m = re.match(r"^Physical Damage:\s*(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)", line)
         if m:
             item["physMin"] = float(m.group(1))
@@ -538,15 +564,47 @@ def parse_item_text(raw_text: str) -> dict[str, Any]:
     )
     skip_exact = {item["name"], item["base"]}
     mods: list[str] = []
+    detailed_mods: list[dict[str, str]] = []
+    pending_affix: tuple[str, str] | None = None
+    imp_remaining = int(item.get("implicitsCount") or 0)
+
     for line in lines:
         if line in skip_exact:
+            continue
+        # Suporte a Ctrl+Alt+C do PoE 2: { Prefix Modifier "Heavy" (Tier: 8) — ... }
+        m_adv = re.match(r"^\{\s*(Prefix|Suffix|Implicit)\s+Modifier\b([^}]*)\}", line, re.IGNORECASE)
+        if m_adv:
+            kind_raw = m_adv.group(1).title()
+            kind_pt = {"Prefix": "Prefixo", "Suffix": "Sufixo", "Implicit": "Implícito"}.get(kind_raw, kind_raw)
+            m_tier = re.search(r"Tier:\s*(\d+)", m_adv.group(2), re.IGNORECASE)
+            tier_str = f"T{m_tier.group(1)}" if m_tier else ""
+            pending_affix = (kind_pt, tier_str)
             continue
         if any(line.startswith(p) for p in meta_prefixes):
             continue
         clean_mod = re.sub(r"\{[^}]+\}", "", line).strip()
         if clean_mod and len(clean_mod) > 3:
             mods.append(clean_mod)
+            if pending_affix is not None:
+                affix_kind, tier_str = pending_affix
+                pending_affix = None
+            elif imp_remaining > 0 or "(implicit)" in line.lower():
+                affix_kind, tier_str = "Implícito", ""
+                if imp_remaining > 0:
+                    imp_remaining -= 1
+            else:
+                affix_kind, tier_str = _classify_mod_affix(clean_mod), ""
+            detailed_mods.append({"text": clean_mod, "affix": affix_kind, "tier": tier_str})
+
+    # Se for espada base do PoE 2 (Shortsword/Broadsword) sem implícito listado no XML, incluir o implícito nativo (Parry)
+    base_combo = (item.get("base", "") + " " + item.get("name", "")).lower()
+    if any(sw in base_combo for sw in ("shortsword", "broadsword")) and not any(
+        "parry" in d["text"].lower() or "aparar" in d["text"].lower() for d in detailed_mods
+    ):
+        detailed_mods.insert(0, {"text": "Concede Habilidade: Aparar (Parry)", "affix": "Implícito", "tier": "Base"})
+
     item["mods"] = mods
+    item["detailedMods"] = detailed_mods
 
     # Se não veio linha explícita de Physical Damage / Attacks per Second (comum em itens crus do PoB 2 XML),
     # estimar DPS da arma a partir da tabela base + mods parseados.
@@ -584,6 +642,36 @@ def parse_item_text(raw_text: str) -> dict[str, Any]:
     # Detectar afinidades (tags de dano e mecânicas presentes nos mods da arma)
     item["affinities"] = detect_item_affinities(item)
     return item
+
+
+def _classify_mod_affix(mod_text: str) -> str:
+    """Classifica um modificador explícito do PoE 2 como Prefixo ou Sufixo."""
+    low = mod_text.lower()
+    # Sufixos característicos do PoE 2
+    suffix_patterns = (
+        "resistance", "to strength", "to dexterity", "to intelligence", "to all attributes",
+        "attack speed", "cast speed", "skill speed", "critical hit chance", "critical strike chance",
+        "critical damage bonus", "accuracy rating", "life regeneration", "mana regeneration",
+        "per enemy killed", "leech", "rarity of items", "stun threshold", "stun buildup",
+        "reload speed", "chance to poison", "chance to bleed", "chance to ignite", "chance to shock",
+        "chance to freeze", "projectile speed", "light radius", "reduced attribute requirements",
+        "flask charges", "life gained on hit", "mana gained on hit", "block chance",
+    )
+    if any(pat in low for pat in suffix_patterns):
+        return "Sufixo"
+
+    # Prefixos característicos do PoE 2
+    prefix_patterns = (
+        "adds ", "increased physical damage", "increased elemental damage", "increased spell damage",
+        "increased fire damage", "increased cold damage", "increased lightning damage", "increased chaos damage",
+        "to maximum life", "to maximum mana", "to maximum energy shield", "to armour", "to evasion",
+        "increased armour", "increased evasion", "increased energy shield", "movement speed",
+        "to level of", "to spirit", "increased spirit", "minion",
+    )
+    if any(pat in low for pat in prefix_patterns):
+        return "Prefixo"
+
+    return "Prefixo" if ("increased" in low or "adds" in low or "maximum" in low) else "Sufixo"
 
 
 def _lookup_weapon_base(item: dict[str, Any]) -> tuple[float, float, float, float] | None:
