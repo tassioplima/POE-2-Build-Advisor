@@ -163,7 +163,7 @@
 
     .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
     .grid-personagem { display: grid; grid-template-columns: minmax(0, 450px) minmax(0, 1fr); gap: 16px; align-items: start; }
-    .grid-tree { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 410px); gap: 16px; align-items: start; }
+    .grid-tree { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 470px); gap: 16px; align-items: start; }
     .grid-2 > *, .grid-personagem > *, .grid-tree > * { min-width: 0; }
     @media (max-width: 1120px) {
       .grid-personagem, .grid-tree, .grid-2 { grid-template-columns: minmax(0, 1fr); }
@@ -415,7 +415,7 @@
       background-color: #050506; background-size: cover; background-position: center;
     }
     #miniTreeSvg {
-      width: 100%; height: 590px; display: block;
+      width: 100%; height: clamp(560px, 74vh, 780px); display: block;
       background: rgba(5, 5, 7, 0.72);
       cursor: grab; user-select: none;
     }
@@ -637,26 +637,14 @@
       <div class="grid-tree">
         <div>
           <div class="minitree-box">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-              <div>
-                <h2 class="poe2-serif" style="margin:0; font-size:15px; color:var(--gold); text-transform:uppercase;" id="treeRouteTitle">Árvore de Passivas — Caminho Desejado</h2>
-                <div id="treeTargetsBar" style="margin-top:4px;"></div>
-              </div>
-              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:11.5px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px; font-size:11.5px;">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                 <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#f3cf7a;margin-right:4px;"></span>Alocada</span>
                 <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#52f2a8;margin-right:4px;"></span>Caminho (1,2,3...)</span>
                 <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#e85d56;margin-right:4px;"></span>Respec</span>
-                <button onclick="resetMiniTreeZoom()" style="padding:4px 9px; font-size:11px;">Resetar Zoom</button>
               </div>
+              <button onclick="resetMiniTreeZoom()" style="padding:4px 9px; font-size:11px;">Resetar Zoom</button>
             </div>
-
-            <div id="treeCommunityCompare" style="margin-bottom:10px;"></div>
-
-            <div style="display:flex; gap:8px; margin-bottom:10px;">
-              <input type="text" id="treeSearchInput" placeholder="Buscar passiva na árvore real (ex: Poison, Dagger, Crit, Life, Speed)..." onkeydown="if(event.key==='Enter') searchPassivesNow()" />
-              <button class="primary" onclick="searchPassivesNow()">Buscar</button>
-            </div>
-            <div id="treeSearchResults" style="margin-bottom:8px;"></div>
 
             <div class="minitree-canvas-wrap" id="treeCanvasWrap">
               <svg id="miniTreeSvg" viewBox="-1000 -1000 2000 2000" preserveAspectRatio="xMidYMid meet"></svg>
@@ -667,15 +655,30 @@
           </div>
         </div>
 
-        <div class="card">
-          <div class="subtabs">
-            <button class="subtab-btn active" onclick="switchTreeSubtab('sub-route', this)" id="btnSubRoute">Roteiro (0)</button>
-            <button class="subtab-btn" onclick="switchTreeSubtab('sub-rec', this)">Recomendadas</button>
-            <button class="subtab-btn" onclick="switchTreeSubtab('sub-alloc', this)" id="btnSubAlloc">Alocadas</button>
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="card minitree-box" style="margin-bottom:0;">
+            <h2 class="poe2-serif" style="margin:0 0 8px; font-size:14.5px; color:var(--gold); text-transform:uppercase;" id="treeRouteTitle">Árvore de Passivas — Caminho Desejado</h2>
+            <div id="treeTargetsBar" style="margin-bottom:10px; display:flex; flex-wrap:wrap; gap:4px;"></div>
+
+            <div id="treeCommunityCompare" style="margin-bottom:10px;"></div>
+
+            <div style="display:flex; gap:8px; margin-bottom:8px;">
+              <input type="text" id="treeSearchInput" placeholder="Buscar passiva (ex: Poison, Dagger, Crit, Life)..." onkeydown="if(event.key==='Enter') searchPassivesNow()" />
+              <button class="primary" onclick="searchPassivesNow()">Buscar</button>
+            </div>
+            <div id="treeSearchResults" style="margin-bottom:4px;"></div>
           </div>
-          <div id="sub-route" class="tree-subpane"></div>
-          <div id="sub-rec" class="tree-subpane" style="display:none;"></div>
-          <div id="sub-alloc" class="tree-subpane" style="display:none;"></div>
+
+          <div class="card" style="margin-bottom:0;">
+            <div class="subtabs">
+              <button class="subtab-btn active" onclick="switchTreeSubtab('sub-route', this)" id="btnSubRoute">Roteiro (0)</button>
+              <button class="subtab-btn" onclick="switchTreeSubtab('sub-rec', this)">Recomendadas</button>
+              <button class="subtab-btn" onclick="switchTreeSubtab('sub-alloc', this)" id="btnSubAlloc">Alocadas</button>
+            </div>
+            <div id="sub-route" class="tree-subpane"></div>
+            <div id="sub-rec" class="tree-subpane" style="display:none;"></div>
+            <div id="sub-alloc" class="tree-subpane" style="display:none;"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -1674,10 +1677,10 @@
       if (ccBox) {
         if (cc) {
           const targetsHtml = (cc.nextTargets || []).map(t =>
-            `<span class="pill green" style="cursor:pointer;" onclick="focusPassiveNode(${t.id})">★ ${escapeHtml(t.name)} (+${t.points} pts)</span>`
+            `<span class="pill green" style="cursor:pointer;" onclick="focusPassiveNode(${t.id})">★ ${escapeHtml(t.name)} (+${t.distance ?? t.points ?? "?"} pts)</span>`
           ).join(" ");
           ccBox.innerHTML = `
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px; padding:10px 12px; background:rgba(15,18,24,0.88); border:1px solid #4a3a22; border-radius:8px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap:10px; padding:10px 12px; background:rgba(15,18,24,0.88); border:1px solid #4a3a22; border-radius:8px;">
               <div>
                 <div style="font-size:11px; text-transform:uppercase; color:#d8b36a; font-weight:700;">Seu Caminho Atual</div>
                 <div style="font-size:13px; margin-top:3px;">
