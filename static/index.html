@@ -224,8 +224,11 @@
     .slot-box.magic { border-color: #4f59b8; box-shadow: inset 0 0 12px rgba(136,136,255,0.14); }
     .slot-box.unique { border-color: #af6025; box-shadow: inset 0 0 12px rgba(175,96,37,0.22); }
     .slot-box img.slot-icon {
-      max-height: 44px; max-width: 48px; object-fit: contain; opacity: 0.9;
-      filter: drop-shadow(0 2px 4px #000);
+      max-height: 52px; max-width: 64px; object-fit: contain; opacity: 0.96;
+      filter: drop-shadow(0 3px 6px #000);
+    }
+    .slot-box.pos-w1 img.slot-icon, .slot-box.pos-w2 img.slot-icon {
+      max-height: 92px; max-width: 80px;
     }
     .slot-box.empty img.slot-icon { opacity: 0.25; }
     .slot-label { font-size: 9.5px; color: #9d8f7a; text-transform: uppercase; letter-spacing: .4px; margin-top: 3px; }
@@ -763,9 +766,10 @@
     }
 
     // ===== TOOLTIP FLUTUANTE =====
-    function showPoE2Tooltip(evt, title, tags, desc, gainText) {
+    function showPoE2Tooltip(evt, title, tags, desc, gainText, imgUrl = "") {
       const tt = document.getElementById("poe2Tooltip");
       tt.innerHTML = `
+        ${imgUrl ? `<div style="text-align:center;margin-bottom:6px;"><img src="${escapeHtml(imgUrl)}" style="max-height:76px;max-width:110px;object-fit:contain;filter:drop-shadow(0 4px 10px #000);" onerror="this.parentElement.style.display='none'" /></div>` : ""}
         <div class="tt-title">${escapeHtml(title)}</div>
         ${tags ? `<div class="tt-tags">${escapeHtml(tags)}</div>` : ""}
         ${desc ? `<div class="tt-mod">${desc}</div>` : ""}
@@ -996,6 +1000,10 @@
           ? it.mods.map(m => escapeHtml(m)).join("<br>")
           : (it ? "Sem modificadores extras listados" : "Qualquer item aqui melhora Vida, Resistências ou DPS.");
         const dpsLine = it && it.totalDps > 0 ? `DPS da Arma: ${fmtNum(it.totalDps)} (pDPS ${fmtNum(it.pDps)} | eDPS ${fmtNum(it.eDps)})` : "";
+        const artUrl = it
+          ? `/api/item-art?name=${encodeURIComponent(it.name || "")}&base=${encodeURIComponent(it.base || "")}&wtype=${encodeURIComponent(it.weaponType || "")}`
+          : "";
+        const fallbackUrl = `/pob-assets/ui/${sl.icon}`;
 
         return `
           <div class="slot-box ${sl.pos} ${rarClass}"
@@ -1003,10 +1011,11 @@
                data-tt-tags="${escapeHtml(tags)}"
                data-tt-desc="${escapeHtml(modsHtml)}"
                data-tt-gain="${escapeHtml(dpsLine)}"
+               data-tt-img="${escapeHtml(artUrl)}"
                onmouseenter="triggerSlotTooltip(event, this)"
                onmousemove="movePoE2Tooltip(event)"
                onmouseleave="hidePoE2Tooltip()">
-            <img class="slot-icon" src="/pob-assets/ui/${sl.icon}" alt="${escapeHtml(sl.label)}" />
+            <img class="slot-icon" src="${escapeHtml(it ? artUrl : fallbackUrl)}" onerror="this.onerror=null;this.src='${escapeHtml(fallbackUrl)}'" alt="${escapeHtml(sl.label)}" />
             <div class="slot-item-name ${rarClass}">${escapeHtml(it ? (it.name || it.base) : "Vazio")}</div>
             <div class="slot-label">${escapeHtml(sl.label)}</div>
           </div>`;
@@ -1027,7 +1036,7 @@
     }
 
     function triggerSlotTooltip(evt, el) {
-      showPoE2Tooltip(evt, el.dataset.ttTitle, el.dataset.ttTags, el.dataset.ttDesc, el.dataset.ttGain);
+      showPoE2Tooltip(evt, el.dataset.ttTitle, el.dataset.ttTags, el.dataset.ttDesc, el.dataset.ttGain, el.dataset.ttImg || "");
     }
 
     function renderSimulatorAndToggles() {
@@ -1723,9 +1732,16 @@
         if (!res.ok) throw new Error(data.error || "Erro ao analisar item");
         const it = data.item, rec = data.recommendations, delta = data.deltaVsCurrent;
         const deltaHtml = delta ? `<span class="pill ${delta.diffPct >= 0 ? "green" : "red"}">${delta.diffPct >= 0 ? "+" : ""}${delta.diffPct}% vs sua arma</span>` : "";
+        const itemArtUrl = `/api/item-art?name=${encodeURIComponent(it.name || "")}&base=${encodeURIComponent(it.base || "")}&wtype=${encodeURIComponent(it.weaponType || "")}`;
         document.getElementById("itemAnalysisResult").innerHTML = `
           <div class="card">
-            <h2><span>${escapeHtml(it.name || "Arma")} (${escapeHtml(it.base)})</span>${deltaHtml}</h2>
+            <h2>
+              <span style="display:flex;align-items:center;gap:12px;">
+                <img src="${escapeHtml(itemArtUrl)}" onerror="this.onerror=null;this.src='/pob-assets/ui/icon_weapon.png'" style="max-height:56px;max-width:56px;object-fit:contain;filter:drop-shadow(0 3px 8px #000);" />
+                <span>${escapeHtml(it.name || "Arma")} (${escapeHtml(it.base)})</span>
+              </span>
+              ${deltaHtml}
+            </h2>
             <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
               <span class="pill">Total DPS: ${fmtNum(it.totalDps)}</span>
               <span class="pill">pDPS: ${fmtNum(it.pDps)}</span>

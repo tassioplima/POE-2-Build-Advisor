@@ -14,6 +14,7 @@ import json
 import re
 import subprocess
 import sys
+import urllib.parse
 import webbrowser
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -183,6 +184,23 @@ class AdvisorHandler(BaseHTTPRequestHandler):
             return
         if path == "/api/meta":
             self._send_json({"metaBuilds": META_BUILDS})
+            return
+        if path == "/api/item-art":
+            qs = urllib.parse.parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "")
+            name = (qs.get("name") or [""])[0]
+            base = (qs.get("base") or [""])[0]
+            wtype = (qs.get("wtype") or [""])[0]
+            art = ASSET_STORE.get_item_art_bytes(name, base, wtype or None)
+            if art:
+                data, ctype = art
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "public, max-age=86400")
+                self.end_headers()
+                self.wfile.write(data)
+            else:
+                self.send_error(HTTPStatus.NOT_FOUND, "Arte do item não encontrada")
             return
         if path == "/api/clipboard":
             clip = read_windows_clipboard()

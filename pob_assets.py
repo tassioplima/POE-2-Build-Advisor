@@ -11,6 +11,8 @@ import json
 import math
 import os
 import re
+import urllib.parse
+import urllib.request
 from collections import deque
 from pathlib import Path
 from typing import Any
@@ -18,6 +20,30 @@ from typing import Any
 ORBIT_RADII = [0, 82, 162, 335, 493, 662, 846, 251, 1080, 1322]
 SKILLS_PER_ORBIT = [1, 12, 24, 24, 72, 72, 72, 24, 72, 144]
 CACHE_PATH = Path(__file__).resolve().parent / "cache_tree_v2.json"
+ITEM_ART_CACHE_JSON = Path(__file__).resolve().parent / "cache_item_art.json"
+ITEM_ART_DIR = Path(__file__).resolve().parent / "cache_item_images"
+
+DEFAULT_BASE_BY_WEAPON_TYPE: dict[str, str] = {
+    "One Hand Sword": "Broadsword",
+    "Two Hand Sword": "Broad Greatsword",
+    "Dagger": "Crone Knife",
+    "Bow": "Dualstring Bow",
+    "Crossbow": "Dyad Crossbow",
+    "Quarterstaff": "Gothic Quarterstaff",
+    "One Hand Mace": "Smithing Hammer",
+    "Two Hand Mace": "Temple Maul",
+    "Spear": "Winged Spear",
+    "Wand": "Withered Wand",
+    "Staff": "Ashen Staff",
+    "Sceptre": "Rattling Sceptre",
+    "Flail": "Twin Flail",
+    "Claw": "Sharktooth Claw",
+    "Shield": "Splintered Tower Shield",
+    "Buckler": "Leather Buckler",
+    "Focus": "Antler Focus",
+    "Quiver": "Broadhead Quiver",
+    "Trap": "Basket Trap",
+}
 
 
 def get_pob2_install_dir() -> Path | None:
@@ -43,6 +69,8 @@ class PoB2AssetStore:
         self.nodes: dict[int, dict[str, Any]] = {}
         self.adj: dict[int, set[int]] = {}
         self.gems: dict[str, dict[str, Any]] = {}
+        self.base_names: list[str] = []
+        self.item_art_index: dict[str, str] = {}
         self.loaded = False
 
     def load(self) -> None:
@@ -69,12 +97,14 @@ class PoB2AssetStore:
         if CACHE_PATH.exists():
             try:
                 cached = json.loads(CACHE_PATH.read_text(encoding="utf-8"))
-                if cached.get("treeSig") == tree_sig and cached.get("gemsSig") == gems_sig:
+                if cached.get("treeSig") == tree_sig and cached.get("gemsSig") == gems_sig and "baseNames" in cached:
                     self.sprites = cached.get("sprites", {})
                     self.sprite_norm_index = cached.get("spriteNorm", {})
                     self.nodes = {int(k): v for k, v in cached.get("nodes", {}).items()}
                     self.adj = {int(k): set(v) for k, v in cached.get("adj", {}).items()}
                     self.gems = cached.get("gems", {})
+                    self.base_names = cached.get("baseNames", [])
+                    self._load_item_art_index()
                     self.loaded = True
                     return
             except Exception:
@@ -86,6 +116,9 @@ class PoB2AssetStore:
         if gems_lua.exists():
             self._parse_gems_lua(gems_lua)
 
+        self._parse_base_names()
+        self._load_item_art_index()
+
         # Gravar cache em disco atomicamente para inicializações instantâneas (<150ms)
         try:
             payload = {
@@ -96,6 +129,7 @@ class PoB2AssetStore:
                 "nodes": {str(k): v for k, v in self.nodes.items()},
                 "adj": {str(k): list(v) for k, v in self.adj.items()},
                 "gems": self.gems,
+                "baseNames": self.base_names,
             }
             tmp_path = CACHE_PATH.with_suffix(".tmp")
             tmp_path.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
@@ -104,6 +138,111 @@ class PoB2AssetStore:
             pass
 
         self.loaded = True
+
+    def _parse_base_names(self) -> None:
+        if not self.install_dir:
+            return
+        bases_dir = self.install_dir / "Data" / "Bases"
+        if not bases_dir.exists():
+            return
+        names: set[str] = set()
+        name_re = re.compile(r'^\tname\s*=\s*"([^"]+)"', re.MULTILINE)
+        for lua_file in bases_dir.glob("*.lua"):
+            try:
+                txt = lua_file.read_text(encoding="utf-8", errors="replace")
+                for m in name_re.finditer(txt):
+                    val = m.group(1).strip()
+                    if len(val) >= 3:
+                        names.add(val)
+            except Exception:
+                continue
+        # Mais longo primeiro para casar 'Expert Dualstring Bow' antes de 'Dualstring Bow'
+        self.base_names = sorted(names, key=len, reverse=True)
+
+    def _load_item_art_index(self) -> None:
+        if ITEM_ART_CACHE_JSON.exists():
+            try:
+                self.item_art_index = json.loads(ITEM_ART_CACHE_JSON.read_text(encoding="utf-8"))
+            except Exception:
+                self.item_art_index = {}
+
+    def _save_item_art_index(self) -> None:
+        try:
+            tmp = ITEM_ART_CACHE_JSON.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.item_art_index, ensure_ascii=False, indent=2), encoding="utf-8")
+            tmp.replace(ITEM_ART_CACHE_JSON)
+        except Exception:
+            pass
+
+    def resolve_base_name(self, name: str, base: str) -> str:
+        self.load()
+        combo = f"{base} {name}".lower()
+        for bname in self.base_names:
+            if bname.lower() in combo:
+                return bname
+        return base or name
+
+    def get_item_art_bytes(
+        self,
+        item_name: str,
+        item_base: str,
+        weapon_type: str | None = None,
+    ) -> tuple[bytes, str] | None:
+        """
+        Retorna a arte 2D real do item (arma, armadura, amuleto, anel) do PoE 2,
+        com cache persistente em disco (cache_item_images/).
+        """
+        self.load()
+        resolved_base = self.resolve_base_name(item_name, item_base)
+        candidates: list[str] = []
+        for raw in (resolved_base, item_name, item_base, DEFAULT_BASE_BY_WEAPON_TYPE.get(weapon_type or "", "")):
+            clean = re.sub(r"[^A-Za-z0-9' -]", "", str(raw or "")).strip()
+            if clean and clean not in candidates:
+                candidates.append(clean)
+
+        ITEM_ART_DIR.mkdir(parents=True, exist_ok=True)
+
+        # 1. Tentar cache em disco primeiro (<1ms)
+        for cand in candidates:
+            key = cand.lower()
+            cached_file = self.item_art_index.get(key)
+            if cached_file:
+                fpath = (ITEM_ART_DIR / cached_file).resolve()
+                if fpath.parent == ITEM_ART_DIR.resolve() and fpath.exists():
+                    ctype = "image/webp" if fpath.suffix == ".webp" else "image/png"
+                    return fpath.read_bytes(), ctype
+
+        # 2. Resolver URL real no PoE2DB e salvar localmente em cache_item_images/
+        for cand in candidates:
+            slug = cand.replace(" ", "_")
+            page_url = f"https://poe2db.tw/us/{urllib.parse.quote(slug)}"
+            try:
+                req = urllib.request.Request(page_url, headers={"User-Agent": "PoE2BuildAdvisor/1.0"})
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    html = resp.read(250000).decode("utf-8", errors="replace")
+                m = re.search(r'https://cdn\.poe2db\.tw/image/Art/2DItems/[^"\'>\s]+\.(?:webp|png)', html)
+                if not m:
+                    continue
+                img_url = m.group(0)
+                img_req = urllib.request.Request(img_url, headers={"User-Agent": "PoE2BuildAdvisor/1.0"})
+                with urllib.request.urlopen(img_req, timeout=6) as img_resp:
+                    ctype = (img_resp.headers.get("Content-Type") or "image/webp").split(";", 1)[0].strip()
+                    if not ctype.startswith("image/"):
+                        continue
+                    data = img_resp.read(1024 * 1024)
+                ext = ".png" if img_url.endswith(".png") or "png" in ctype else ".webp"
+                safe_fname = re.sub(r"[^a-z0-9_]", "_", slug.lower()) + ext
+                out_path = ITEM_ART_DIR / safe_fname
+                out_path.write_bytes(data)
+                self.item_art_index[cand.lower()] = safe_fname
+                if resolved_base:
+                    self.item_art_index[resolved_base.lower()] = safe_fname
+                self._save_item_art_index()
+                return data, ctype
+            except Exception:
+                continue
+
+        return None
 
     def _parse_tree_lua(self, path: Path) -> None:
         text = path.read_text(encoding="utf-8", errors="replace")
