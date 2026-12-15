@@ -523,6 +523,19 @@
     "herald of blood": { role: "Aura de Espírito • Sangue", desc: "Faz inimigos sangrando explodirem ao morrer." },
     "lacerate": { role: "Principal • Bleed", desc: "Corte duplo focado em causar Sangramento agravado." },
     "puncture": { role: "Boss • Bleed Pesado", desc: "Estocada única de altíssimo Bleeding para derreter chefes." },
+    "volcano": { role: "Principal • Fogo & Área", desc: "Cria um vulcão que cospe projéteis flamejantes contínuos no grupo e chefes." },
+    "lightning bolt": { role: "Spell • Raio & Choque", desc: "Dispara um raio concentrado de alto dano elétrico ideal para aplicar Shock." },
+    "thunderstorm": { role: "Tempestade • Área", desc: "Conjura nuvem elétrica contínua causando dano e eletrificação em área." },
+    "tornado": { role: "Controle • Elemental", desc: "Redemoinho móvel que absorve elementos e causa dano contínuo no caminho." },
+    "entangle": { role: "Natureza • Controle", desc: "Prende os inimigos em raízes reduzindo velocidade e causando dano físico/chaos." },
+    "spell totem": { role: "Totem • Suporte", desc: "Totem que conjura automaticamente suas magias enquanto você se movimenta." },
+    "apocalypse": { role: "Ultimate • Shaman", desc: "Libera tempestade apocalíptica dos elementos acumulados em combate." },
+    "furious slam": { role: "Urso • Impacto em Área", desc: "Golpe sísmico pesado em forma de Urso que esmaga packs inteiros." },
+    "maul": { role: "Urso • Boss & Rage", desc: "Patada brutal gerando Rage e causando alto dano físico corpo a corpo." },
+    "pounce": { role: "Lobo • Aproximação", desc: "Salto ágil até o alvo iniciando a rotação em forma de Lobo." },
+    "rampage": { role: "Urso • Avanço Contínuo", desc: "Investida devastadora atropelando grupos de inimigos." },
+    "lunar assault": { role: "Lobo • Gelo & Golpe", desc: "Combo rápido com dano de Cold e cortes lunares." },
+    "align fate": { role: "Oracle • Buff Cósmico", desc: "Alinha ataques e magias para amplificar o burst da build." },
   };
 
   function collectKnownSkills(state) {

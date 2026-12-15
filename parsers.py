@@ -36,8 +36,11 @@ WEAPON_CLASSES = {
     "Two Hand Axes": "Two Hand Axe",
     "Foci": "Focus",
     "Quivers": "Quiver",
-    "Shields": "Shield",
-    "Bucklers": "Buckler",
+    "Focus": "Antler Focus",
+    "Quiver": "Broadhead Quiver",
+    "Shield": "Splintered Tower Shield",
+    "Buckler": "Leather Buckler",
+    "Talismans": "Talisman",
 }
 
 # Tabela de fallback para bases de armas do PoE 2 quando o XML do PoB não traz linhas pré-calculadas.
@@ -56,6 +59,7 @@ WEAPON_BASE_STATS: dict[str, tuple[float, float, float, float]] = {
     "One Hand Axe": (20.0, 38.0, 1.35, 5.0),
     "Two Hand Axe": (40.0, 74.0, 1.15, 5.0),
     "Flail": (18.0, 36.0, 1.30, 7.0),
+    "Talisman": (10.0, 18.0, 1.25, 8.0),
     "Trap": (14.0, 30.0, 1.20, 7.0),
 }
 
@@ -116,6 +120,9 @@ WEAPON_SPECIFIC_BASES: dict[str, tuple[str, float, float, float, float]] = {
     "greataxe": ("Two Hand Axe", 38.0, 70.0, 1.15, 5.0),
     "splintered flail": ("Flail", 12.0, 24.0, 1.30, 7.0),
     "chain flail": ("Flail", 18.0, 36.0, 1.30, 7.0),
+    "changeling talisman": ("Talisman", 8.0, 13.0, 1.25, 8.0),
+    "nettle talisman": ("Talisman", 12.0, 20.0, 1.25, 11.0),
+    "cinderbark talisman": ("Talisman", 16.0, 26.0, 1.25, 9.0),
     "basket trap": ("Trap", 12.0, 26.0, 1.20, 7.0),
 }
 
@@ -426,6 +433,7 @@ def parse_item_text(raw_text: str) -> dict[str, Any]:
             ("sword", "Two Hand Sword" if any(k in base_lower for k in ("greatsword", "claymore", "two hand")) else "One Hand Sword"),
             ("axe", "Two Hand Axe" if any(k in base_lower for k in ("greataxe", "two hand")) else "One Hand Axe"),
             ("flail", "Flail"),
+            ("talisman", "Talisman"),
             ("trap", "Trap"),
             ("focus", "Focus"),
             ("quiver", "Quiver"),

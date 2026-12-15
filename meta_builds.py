@@ -945,6 +945,109 @@ META_BUILDS: list[dict[str, Any]] = [
             {"name": "Headhunter / Rare Stygian", "reason": "Cinto com Vida e Resistências para fechar cap elemental no endgame"},
         ],
     },
+    {
+        "id": "druid-shaman-elemental-spell",
+        "name": "Volcano / Lightning Bolt Shaman Druid (Talismã Elemental)",
+        "className": "Druid",
+        "ascendancy": "Shaman",
+        "weaponTypes": ["Talisman", "Staff", "Wand", "Focus"],
+        "affinities": ["lightning", "fire", "elemental", "spell", "cast_speed", "totem"],
+        "tier": "S",
+        "playstyle": "Combina Magias Elementais da Natureza (Volcano + Lightning Bolt + Thunderstorm) com Talismã ou Cajado elemental",
+        "mainSkill": "Volcano",
+        "bossSkill": "Lightning Bolt",
+        "coreSkills": ["Volcano", "Lightning Bolt", "Thunderstorm", "Tornado", "Entangle", "Spell Totem", "Apocalypse"],
+        "idealSupports": {
+            "Lightning Bolt": [
+                {"name": "Arcane Tempo", "mult": 1.25, "reason": "+25% More Cast Speed — dispara raios com muito mais frequência"},
+                {"name": "Lightning Infusion", "mult": 1.22, "reason": "Amplifica fortemente o dano de Raio base do Talismã"},
+                {"name": "Controlled Destruction", "mult": 1.25, "reason": "+25% More Spell Damage direto nos golpes elétricos"},
+                {"name": "Innervate", "mult": 1.20, "reason": "Adiciona dano Lightning extra após eletrificar inimigos"},
+            ],
+            "Volcano": [
+                {"name": "Concentrated Effect", "mult": 1.28, "reason": "+30% More Area Damage nas erupções do vulcão em chefes"},
+                {"name": "Fire Infusion", "mult": 1.22, "reason": "Escala o dano de Fogo das bolas de magma"},
+                {"name": "Spell Echo", "mult": 1.30, "reason": "Repete a conjuração cobrindo a arena de vulcões e projéteis"},
+                {"name": "Persistence", "mult": 1.18, "reason": "Aumenta a duração do Volcano mantendo dano contínuo em área"},
+            ],
+        },
+        "weaponPriorities": [
+            "Talismã (Changeling/Nettle/Cinderbark Talisman) ou Cajado Elemental com +Level of All Spell/Elemental Skills",
+            "Increased Spell Damage % e Lightning / Fire Damage to Spells",
+            "Increased Cast Speed %, Mana Regeneration e Espírito para Totens",
+        ],
+        "progression": [
+            {"stage": "Campanha (Lv 1-50)", "focus": "Use Volcano no chão + Lightning Bolt para limpar packs rápido com Talismã inicial; libere Thunderstorm no Ato 2+"},
+            {"stage": "Early Maps (Lv 50-78)", "focus": "Ascenda para Shaman, conecte Spell Totem + Tornado para dano passivo contínuo e feche 75% resistências"},
+            {"stage": "Endgame (Lv 78+)", "focus": "Ative Apocalypse do Shaman + Talismã/Cajado +4/+5 Níveis de Spell e escale Crítico Elemental"},
+        ],
+        "links": {
+            "poeNinja": "https://poe.ninja/poe2/builds?class=Shaman",
+            "maxroll": "https://maxroll.gg/poe2/build-guides",
+            "mobalytics": "https://mobalytics.gg/poe-2/builds",
+        },
+        "combatRotation": [
+            "1. Posicione Volcano no centro do grupo ou embaixo do boss para erupções contínuas de fogo",
+            "2. Dispare Lightning Bolt para causar Shock e explodir alvos à distância",
+            "3. Invoque Thunderstorm e Tornado para manter tempestade elemental ativa na arena",
+            "4. Use Spell Totem e Apocalypse nos chefes para multiplicar o burst elemental",
+        ],
+        "keyUniques": [
+            {"name": "Lifesprig", "reason": "Excelente +Level of Spell Skills e regeneração de vida por cast no início da campanha"},
+            {"name": "Oaksworn", "reason": "Escudo / Offhand defensivo forte com Vida e Espírito caso use combo 1 mão"},
+            {"name": "Seed of Cataclysm", "reason": "Escala Crítico e dano Elemental de Magias para Shaman no endgame"},
+        ],
+    },
+    {
+        "id": "druid-oracle-shapeshift",
+        "name": "Furious Slam / Maul Shapeshift Oracle (Urso & Lobo)",
+        "className": "Druid",
+        "ascendancy": "Oracle",
+        "weaponTypes": ["Talisman", "Quarterstaff", "Two Hand Mace"],
+        "affinities": ["physical", "melee", "fire", "lightning", "slam", "stun", "crit"],
+        "tier": "S",
+        "playstyle": "Metamorfose corpo a corpo com Talismã alternando formas de Urso (Furious Slam/Maul) e Lobo (Pounce/Lunar Assault)",
+        "mainSkill": "Furious Slam",
+        "bossSkill": "Maul",
+        "coreSkills": ["Furious Slam", "Maul", "Pounce", "Rampage", "Lunar Assault", "Savage Fury", "Align Fate"],
+        "idealSupports": {
+            "Furious Slam": [
+                {"name": "Fist of War", "mult": 1.32, "reason": "Amplifica massivamente o impacto em área do Urso"},
+                {"name": "Aftershock", "mult": 1.26, "reason": "Gera réplica sísmica multiplicando o DPS em área"},
+                {"name": "Heavy Swing", "mult": 1.24, "reason": "+25% More Physical Melee Damage"},
+            ],
+            "Maul": [
+                {"name": "Close Combat", "mult": 1.25, "reason": "+25% More Melee Damage de curta distância"},
+                {"name": "Heft", "mult": 1.22, "reason": "Aumenta o dano físico máximo dos golpes de garra"},
+            ],
+        },
+        "weaponPriorities": [
+            "Talismã de alto dano Físico + Critical Hit Chance (escala habilidades de Urso/Lobo)",
+            "Increased Attack Speed % e Rage / Stun Buildup",
+            "Armadura + Energy Shield para sobrevivência híbrida de Druida",
+        ],
+        "progression": [
+            {"stage": "Campanha (Lv 1-50)", "focus": "Use Pounce para pular nos inimigos e Furious Slam / Maul em forma de Urso"},
+            {"stage": "Early Maps (Lv 50-78)", "focus": "Ascenda para Oracle, ative Align Fate + Rampage e feche resistências elementais"},
+            {"stage": "Endgame (Lv 78+)", "focus": "Talismã endgame físico/crítico + Savage Fury para derreter chefes pinnacle"},
+        ],
+        "links": {
+            "poeNinja": "https://poe.ninja/poe2/builds?class=Oracle",
+            "maxroll": "https://maxroll.gg/poe2/build-guides",
+            "mobalytics": "https://mobalytics.gg/poe-2/builds",
+        },
+        "combatRotation": [
+            "1. Inicie o combate avançando com Pounce para aplicar marca e gerar ímpeto",
+            "2. Esmague grupos e chefes com Furious Slam em forma de Urso",
+            "3. Alterne Maul e Lunar Assault para sustentar Rage e dano elemental/físico",
+            "4. Ative Savage Fury + Align Fate nos momentos de burst em bosses",
+        ],
+        "keyUniques": [
+            {"name": "Wanderlust", "reason": "Velocidade de movimento e imunidade a Chill/Freeze na campanha"},
+            {"name": "Ingenuity", "reason": "Amplifica o poder dos anéis no endgame do Oracle"},
+            {"name": "Headhunter", "reason": "Clear speed extremo em mapas densos"},
+        ],
+    },
 ]
 
 
@@ -1194,7 +1297,11 @@ def recommend_best_skills_for_weapon(weapon: dict[str, Any], current_supports: l
     is_spell_weapon = w_type in ("Wand", "Staff", "Focus") or "spell" in affinities
     is_minion_weapon = w_type == "Sceptre" or "minion" in affinities
 
-    if not is_spell_weapon and not is_minion_weapon:
+    if w_type == "Talisman":
+        affinities.add("talisman")
+        affinities.add("elemental")
+        affinities.add("spell")
+    elif not is_spell_weapon and not is_minion_weapon:
         affinities.add("attack")
     if w_type == "Crossbow":
         affinities.add("crossbow")

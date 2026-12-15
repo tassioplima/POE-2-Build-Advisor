@@ -44,6 +44,7 @@ DEFAULT_BASE_BY_WEAPON_TYPE: dict[str, str] = {
     "Buckler": "Leather Buckler",
     "Focus": "Antler Focus",
     "Quiver": "Broadhead Quiver",
+    "Talisman": "Changeling Talisman",
     "Trap": "Basket Trap",
 }
 
@@ -817,6 +818,12 @@ class PoB2AssetStore:
                 "spear": 5.5, "accuracy": 4.5, "projectile": 4.0, "lightning": 4.0,
                 "critical": 4.0, "attack speed": 3.5,
             })
+        elif w_low == "talisman" or class_name.lower() == "druid":
+            weights.update({
+                "elemental": 5.0, "spell": 4.5, "lightning": 4.0, "fire": 4.0,
+                "shapeshift": 4.0, "cast speed": 3.5, "attack damage": 3.0,
+                "mana": 3.0, "energy shield": 2.5, "armour": 2.5, "totem": 2.5,
+            })
         elif w_low in ("one hand sword", "two hand sword") or class_name.lower() == "duelist":
             weights.update({
                 "sword": 5.5, "one handed": 4.0, "two handed": 3.5, "attack damage": 4.5,
@@ -844,6 +851,8 @@ class PoB2AssetStore:
             "warrior": {"titan", "warbringer", "smith of kitava"},
             "witch": {"infernalist", "blood mage", "lich"},
             "huntress": {"amazon", "ritualist"},
+            "druid": {"shaman", "oracle"},
+            "duelist": {"gladiator", "slayer"},
         }
         target_ascs = {ascendancy.lower()} if ascendancy and ascendancy.lower() != class_name.lower() else class_asc_map.get(class_name.lower(), set())
 
